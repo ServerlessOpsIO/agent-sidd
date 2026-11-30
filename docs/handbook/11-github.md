@@ -234,6 +234,13 @@ Manager secret, `GitHubAppKeyStore`, which only the agent's role may read, and g
 agent the client ID and that secret's address. SiDD offers to publish at the end of
 the next session.
 
+### 6. Set the app's picture
+
+GitHub has no way to set an app's picture from the manifest or through its API, so this is
+done by hand. On the app's settings page, under **Display information**, choose **Upload a
+logo** and pick `apps/slack/icon.jpg`, the picture the Slack app also uses; see
+[The Slack app](08-slack-app.md).
+
 ## Where the key is, and replacing it
 
 | Where | What |
