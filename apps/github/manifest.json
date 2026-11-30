@@ -1,0 +1,16 @@
+{
+    "name": "SiDD",
+    "description": "Spec-driven design agent",
+    "url": "https://github.com/ServerlessOpsIO/agent-sidd",
+    "public": false,
+    "hook_attributes": {
+        "url": "https://github.com/ServerlessOpsIO/agent-sidd",
+        "active": false
+    },
+    "default_events": [],
+    "default_permissions": {
+        "contents": "write",
+        "pull_requests": "write",
+        "metadata": "read"
+    }
+}
