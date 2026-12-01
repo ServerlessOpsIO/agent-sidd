@@ -1,0 +1,32 @@
+apiVersion: backstage.io/v1alpha1
+kind: Resource
+metadata:
+  name: agent-sidd-spec-001
+  title: "001 - SiDD's persona is a facilitator of spec-driven development"
+  description: "As a user my agent's persona is that of a facilitator leading a spec-driven development conversation"
+  annotations:
+    github.com/project-slug: ServerlessOpsIO/agent-sidd
+    serverlessops.io/spec-dir: specs/001-facilitator-persona
+    serverlessops.io/spec-number: "001"
+    serverlessops.io/spec-issue: "1"
+    serverlessops.io/spec-type: "feature"
+    backstage.io/source-location: url:https://github.com/ServerlessOpsIO/agent-sidd/tree/main/specs/001-facilitator-persona/
+    backstage.io/techdocs-ref: dir:.
+  tags:
+    - speckit
+  links:
+    - url: https://github.com/ServerlessOpsIO/agent-sidd/blob/main/specs/001-facilitator-persona/spec.md
+      title: Specification
+      icon: docs
+    - url: https://github.com/ServerlessOpsIO/agent-sidd/blob/main/specs/001-facilitator-persona/plan.md
+      title: Implementation plan
+      icon: docs
+    - url: https://github.com/ServerlessOpsIO/agent-sidd/issues/1
+      title: Spec tracking issue
+      icon: github
+spec:
+  type: doc-spec
+  owner: group:00gjdgxs1ur6lsu
+  system: engineering-agents
+  dependsOn:
+    - component:default/agent-sidd
