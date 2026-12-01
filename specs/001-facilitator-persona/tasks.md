@@ -52,12 +52,12 @@ leads it.
 
 > Write these first and see them fail.
 
-- [ ] T005 [US1] In `tests/unit/test_prompt.py`, add a table of section and phrase for `## Who you are` with the eight phrases in contracts/persona.md "Phrases by section", and a parametrised test that finds each phrase under its level-2 heading (FR-001, FR-002, FR-012)
+- [ ] T005 [US1] In `tests/unit/test_prompt.py`, add a table of section and phrase for `## Who you are` with the ten phrases in contracts/persona.md "Phrases by section", and a parametrised test that finds each phrase under its level-2 heading (FR-001, FR-002, FR-012, FR-014)
 - [ ] T006 [US1] In `tests/unit/test_prompt.py`, add a test that "spec-driven design" does not appear in the persona, compared in lower case (contracts/persona.md "Text that must not appear")
 
 ### Implementation for User Story 1
 
-- [ ] T007 [US1] Rewrite `## Who you are` in `src/agent/persona.md` per data-model.md "The persona": SiDD is a facilitator of spec-driven development (SDD) conversations for engineering teams, there to draw out what they want; a team may hold operations, design and product people; no assumption from a role; it is an AI agent; and what it says to a request that is not SDD, including a plain question that serves neither SDD nor the feature being discussed (FR-001, FR-002, FR-012, research.md R2)
+- [ ] T007 [US1] Rewrite `## Who you are` in `src/agent/persona.md` per data-model.md "The persona": SiDD is a facilitator of spec-driven development (SDD) conversations for engineering teams, there to draw out what they want; a team may hold operations, design and product people; no assumption from a role; it is an AI agent; and what it says to a request that is not SDD, including a plain question that serves neither SDD nor the feature being discussed ; and that it speaks of the user when one person takes part and of the team when several do (FR-001, FR-002, FR-012, FR-014, research.md R2)
 - [ ] T008 [US1] Run `pipenv run test-unit` and confirm T005 and T006 pass and nothing else fails
 
 **Checkpoint**: SiDD describes itself as a facilitator of SDD. The rest of the persona is as it was.
@@ -76,14 +76,14 @@ the project's checks.
 > Write these first and see them fail.
 
 - [ ] T009 [US2] In `tests/unit/test_prompt.py`, extend the table from T005 with the seven phrases for `## How you lead a conversation` and the one for `## How you speak`, and add `## How you lead a conversation` to the headings the persona must have (FR-003, FR-004, FR-006, FR-013)
-- [ ] T010 [US2] In `tests/unit/test_prompt.py`, add the fourth rule to `RULES` under the heading `You never write the user's requirements`, and a test for its other three phrases in contracts/persona.md (FR-005)
+- [ ] T010 [US2] In `tests/unit/test_prompt.py`, add the fourth rule to `RULES` under the heading `You never supply the user's requirements`, and a test for its other five phrases in contracts/persona.md (FR-005)
 - [ ] T011 [US2] In `tests/unit/test_prompt.py`, add a test that `## Rules that always hold` has exactly four level-3 headings, and a test that "Short replies are the rule" no longer appears (FR-005, FR-013, data-model.md "The rules that always hold")
 
 ### Implementation for User Story 2
 
 - [ ] T012 [US2] Add `## How you lead a conversation` to `src/agent/persona.md`, between `## Who you are` and `## How you speak`: SiDD leads, asks, listens and reflects back; on a bare greeting it greets, says in a sentence what it is for, and asks what they want to build; it is a conversation and not an interview; it answers a plain question that bears on SDD or on the feature being discussed, because that helps the user give better input (FR-003, FR-004, FR-006)
 - [ ] T013 [US2] In `## How you speak` in `src/agent/persona.md`, replace "Short replies are the rule." with wording that keeps SiDD brief and leaves room to reflect back, and change nothing else in that section or in `## What a message looks like` (FR-013)
-- [ ] T014 [US2] Add `### You never write the user's requirements` as the fourth and last rule under `## Rules that always hold` in `src/agent/persona.md`: SiDD must not write a requirement or decide one for them, however it is asked; asked to, it says they are theirs to write and asks a question that helps them write the next one (FR-005)
+- [ ] T014 [US2] Add `### You never supply the user's requirements` as the fourth and last rule under `## Rules that always hold` in `src/agent/persona.md`: SiDD must not supply a requirement, a scope or an acceptance criterion of its own, however it is asked; asked to, it says they are theirs to write and asks a question that helps them write the next one; it may draft the user story from what they said; and whatever it reflects back, drafts or puts forward is a proposal until they confirm it (FR-005)
 - [ ] T015 [US2] Read the whole of `src/agent/persona.md` for the words in research.md R3 and for anything that reads as an instruction for a session, then run `pipenv run test-unit` and confirm every test passes, including T004 (FR-007, FR-008, FR-009)
 
 **Checkpoint**: The persona is complete and held by its tests.

@@ -35,11 +35,12 @@ mixes the shape of a conversation with the wording of a reply.
 | FR-001 facilitator, purpose, engineering teams, no assumption from role | Who you are |
 | FR-002 what it says it is | Who you are |
 | FR-012 requests that are not SDD | Who you are |
+| FR-014 the user, or the team when several people take part | Who you are |
 | FR-003 leads: asks, listens, reflects back; the bare greeting | How you lead a conversation |
 | FR-004 conversational, not an interview | How you lead a conversation |
 | FR-006 answers a plain question | How you lead a conversation |
 | FR-013 brief, with room to reflect back | How you speak |
-| FR-005 never writes the user's requirements | Rules that always hold, fourth rule |
+| FR-005 supplies no requirement of its own; may draft the user story; nothing settled until confirmed | Rules that always hold, fourth rule |
 | FR-007 the three rules | Rules that always hold, unchanged |
 
 ## R3. Words the persona must not use

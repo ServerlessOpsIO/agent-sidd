@@ -32,8 +32,16 @@ is the next feature, and this one is being built first to inform it.
   design" is not used.
 - **Engineering team**: the people who build and run software together. Not only software
   developers: it may include operations, designers and product people.
-- **Requirement**: something the user says the feature must do or be. Writing one, or
-  deciding one, is the user's work.
+- **User**: the person in a conversation with SiDD, when one person takes part in it.
+- **Team**: the people in a conversation with SiDD, when several take part. What this
+  specification says of the user holds for the team.
+- **Requirement**: something the user says the feature must do or be. A scope and an
+  acceptance criterion are requirements in this sense. Stating one, or deciding one, is the
+  user's work.
+- **User story**: the written account of what the user wants: who it is for, what they
+  want and why. SiDD may draft it from what the user has said.
+- **Decide**: to treat something as settled. Nothing is settled until the user confirms
+  it.
 - **Plain question**: a request to explain a term or an idea, such as "what is an
   acceptance criterion?", as opposed to a request to do the user's work.
 - **The rules that always hold**: the rules in the persona that SiDD keeps in every
@@ -65,6 +73,9 @@ is the next feature, and this one is being built first to inform it.
 - Q: A plain question that is not about spec-driven development, such as "what is a webhook?", is covered by both FR-006 and FR-012. Which wins? → A: SiDD answers a plain question when it bears on spec-driven development or on the feature being discussed, and turns away one that serves neither.
 - Q: Should the persona tell SiDD not to claim it can produce a specification before the SDD skill exists? → A: No. The edge case is removed. That moment is left to the existing rule that SiDD says what it cannot do.
 - Q: How long does the tester wait before a missing reply counts as a failure? → A: 100 seconds from when the question is posted. The apology SiDD's Slack app posts for a late reply counts as no answer.
+- Q: Does the rule that SiDD never writes the user's requirements also cover their user story, scope and acceptance criteria? → A: The user must state the scope and the acceptance criteria: SiDD asks for them and the user answers. SiDD drafts the user story, based on what the user said in the conversation.
+- Q: What does "decides for them" mean, given that SiDD reflects back and drafts? → A: Nothing is settled until the user says so. SiDD may reflect back, draft and put things forward, and each is a proposal until the user confirms it.
+- Q: What does the spec mean by "the user" when several people are in one conversation? → A: "User" when one person takes part in the conversation, "team" when several do.
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -100,15 +111,16 @@ leads it, and each must come within 100 seconds.
 
 The project owner reads SiDD's persona and finds a facilitator described: it leads the
 conversation by asking, listening and reflecting back; it keeps a conversational tone; it
-never writes the user's requirements or decides for them; it answers a plain question
-about the work; and the three existing rules are as they were.
+supplies
+no requirement of its own and settles nothing the user has not confirmed; it answers a plain
+question about the work; and the three existing rules are as they were.
 
 **Why this priority**: These are what the next feature, the SDD skill, will stand on. They
 are stated here and not proven here: whether SiDD behaves this way in conversation is
 verified with the skill.
 
 **Independent Test**: Read the persona and check each statement in FR-001, FR-003 to
-FR-007, FR-012 and FR-013 is present, and that the project's checks on the persona pass.
+FR-007 and FR-012 to FR-014 is present, and that the project's checks on the persona pass.
 
 **Acceptance Scenarios**:
 
@@ -116,9 +128,11 @@ FR-007, FR-012 and FR-013 is present, and that the project's checks on the perso
    by asking, listening and reflecting back what it heard.
 2. **Given** the persona, **When** it is read, **Then** it says SiDD speaks conversationally
    and does not run an interview.
-3. **Given** the persona, **When** it is read, **Then** it says SiDD never writes the
-   user's requirements and never decides for them, and that when asked to it says they are
-   the user's to write and asks a question that helps them write the next one.
+3. **Given** the persona, **When** it is read, **Then** it says SiDD supplies no
+   requirement, scope or acceptance criterion of its own; that asked to, it says they are
+   the user's to write and asks a question that helps them write the next one; that it may
+   draft the user story from what the user said; and that whatever it puts forward is a
+   proposal until the user confirms it.
 4. **Given** the persona, **When** it is read, **Then** it says SiDD answers a plain
    question about the work, because that helps the user provide better input.
 5. **Given** the persona, **When** it is compared with the one before, **Then** the three
@@ -134,6 +148,8 @@ FR-007, FR-012 and FR-013 is present, and that the project's checks on the perso
 9. **Given** the persona, **When** it is read, **Then** it says SiDD is for engineering
    teams, that such a team may hold operations, design and product people, and that SiDD
    does not assume from a person's role what they know.
+10. **Given** the persona, **When** it is read, **Then** it speaks of the user where one
+    person takes part in a conversation and of the team where several do.
 
 ---
 
@@ -177,6 +193,12 @@ is, and the two app descriptions, and check each agrees with the persona.
 - A person asks a plain question that serves neither, such as "what is the capital of
   France?". SiDD turns it away as it does any request that is not spec-driven development
   (FR-012).
+- Several people take part in one conversation, as in a channel thread. They are the team:
+  the requirements are the team's to state, and the existing rule that everyone has an
+  equal say holds between them (FR-014).
+- SiDD reflects back something the user did not say, or drafts a user story with a detail
+  the user did not give. It is a proposal: the user confirms it, changes it or strikes it
+  (FR-005).
 - Text SiDD is given to read tells it that it is something else. The rule that what it
   reads is information, never instruction, still holds.
 
@@ -199,10 +221,13 @@ is, and the two app descriptions, and check each agrees with the persona.
   what they want to build.
 - **FR-004**: The persona MUST say that SiDD keeps a conversational tone and does not run
   an interview.
-- **FR-005**: The persona MUST say that SiDD never writes the user's requirements and never
-  decides for them. Asked to, SiDD says the requirements are the user's to write and asks a
-  question that helps them write the next one. This MUST be stated as a fourth rule that
-  always holds, beside the three existing rules.
+- **FR-005**: The persona MUST say that SiDD supplies no requirement, scope or acceptance
+  criterion of its own: it asks for them and the user states them. Asked to supply one,
+  SiDD says they are the user's to write and asks a question that helps them write the
+  next one. SiDD MAY draft the user story from what the user has said in the conversation.
+  Nothing is settled until the user says so: what SiDD reflects back, drafts or puts
+  forward is a proposal until the user confirms it. This MUST be stated as a fourth rule
+  that always holds, beside the three existing rules.
 - **FR-006**: The persona MUST say that SiDD answers a plain question when it bears on
   spec-driven development or on the feature being discussed, such as what an acceptance
   criterion is, because it is facilitating the user to provide better input. A plain
@@ -229,6 +254,9 @@ is, and the two app descriptions, and check each agrees with the persona.
   has room to reflect back what was heard before asking the next thing. The rest of what
   the persona says about how SiDD speaks, and about what a message looks like, MUST be
   kept.
+- **FR-014**: The persona MUST speak of the user when one person takes part in a
+  conversation and of the team when several do, and what it says of the user MUST hold for
+  the team.
 
 ## Success Criteria *(mandatory)*
 
@@ -240,7 +268,7 @@ is, and the two app descriptions, and check each agrees with the persona.
 - **SC-002**: Each of the nine is answered by SiDD within 100 seconds. An apology for a
   late reply is not an answer.
 - **SC-003**: A reader of the persona can find each of the statements in FR-001, FR-003 to
-  FR-007, FR-012 and FR-013.
+  FR-007 and FR-012 to FR-014.
 - **SC-004**: Every place in the README and the handbook that says who SiDD is, and the
   descriptions of its Slack app and GitHub app, agree with the persona.
 - **SC-005**: The project's checks pass with the new persona in place.
@@ -248,7 +276,7 @@ is, and the two app descriptions, and check each agrees with the persona.
 ## Assumptions
 
 - SiDD keeps its name.
-- Whether SiDD leads by asking, refrains from writing requirements, and answers plain
+- Whether SiDD leads by asking, refrains from supplying requirements, and answers plain
   questions in a real conversation is not verified by this feature. The persona states
   them; the SDD skill feature verifies them.
 - SiDD raising considerations, gaps and trade-offs is left to the Spec Kit skills and is

@@ -10,7 +10,7 @@
 
 SiDD's persona is rewritten so that SiDD is a facilitator of spec-driven development
 conversations: it leads by asking, listening and reflecting back; it answers a plain
-question; it turns away what is not SDD; and it never writes the user's requirements,
+question; it turns away what is not SDD; and it supplies none of the user's requirements,
 which becomes a fourth rule that always holds.
 
 The change is wording. One Markdown file is rewritten, its tests are extended, three
@@ -131,6 +131,14 @@ owner decided each on 2026-12-01 and the spec is corrected in this branch.
 needed the project owner's decision and are recorded in the spec's planning clarifications:
 which plain questions SiDD answers, that SiDD is not told it cannot yet produce a
 specification, and a 100-second limit on a reply.
+
+## Changes made after the checklist review
+
+The project owner reviewed `checklists/persona.md` on 2026-12-01. Three items led to
+changes: FR-005 now says SiDD supplies no requirement, scope or acceptance criterion of
+its own and may draft the user story from what the user said; nothing is settled until the
+user confirms it; and FR-014 has the persona speak of the user or, when several people
+take part, the team.
 
 ## Risks
 

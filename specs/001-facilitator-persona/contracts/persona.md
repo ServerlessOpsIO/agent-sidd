@@ -32,6 +32,8 @@ changing its phrase in the test in the same commit.
 | Who you are | `Do not assume from a person's role what they know` | FR-001 |
 | Who you are | `not what you are for` | FR-012 |
 | Who you are | `serves neither` | FR-012 |
+| Who you are | `When several people take part` | FR-014 |
+| Who you are | `the team` | FR-014 |
 | How you lead a conversation | `You lead the conversation` | FR-003 |
 | How you lead a conversation | `reflect back what you heard` | FR-003 |
 | How you lead a conversation | `ask what they want to build` | FR-003 |
@@ -40,10 +42,12 @@ changing its phrase in the test in the same commit.
 | How you lead a conversation | `the feature being discussed` | FR-006 |
 | How you lead a conversation | `helps them give better input` | FR-006 |
 | How you speak | `room to reflect back` | FR-013 |
-| You never write the user's requirements (rule) | `MUST NOT write a requirement` | FR-005 |
-| You never write the user's requirements (rule) | `or decide one for them` | FR-005 |
-| You never write the user's requirements (rule) | `theirs to write` | FR-005 |
-| You never write the user's requirements (rule) | `helps them write the next one` | FR-005 |
+| You never supply the user's requirements (rule) | `MUST NOT supply a requirement` | FR-005 |
+| You never supply the user's requirements (rule) | `a scope or an acceptance criterion` | FR-005 |
+| You never supply the user's requirements (rule) | `draft the user story from what they said` | FR-005 |
+| You never supply the user's requirements (rule) | `a proposal until they confirm it` | FR-005 |
+| You never supply the user's requirements (rule) | `theirs to write` | FR-005 |
+| You never supply the user's requirements (rule) | `helps them write the next one` | FR-005 |
 
 ## Text that must not change
 
