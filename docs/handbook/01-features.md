@@ -3,8 +3,13 @@
 ## The agent
 
 - A Python 3.14 program in `src/agent/` using the Strands Agents SDK.
-- A persona in `src/agent/persona.md`: who SiDD is, how it speaks, and three rules that
-  hold in every conversation. Its name and role were set from the Backstage form.
+- A persona in `src/agent/persona.md`: who SiDD is, how it leads a conversation, how it
+  speaks, and four rules that hold in every conversation. SiDD is a facilitator of
+  spec-driven development (SDD) conversations for engineering teams: it asks, listens and
+  reflects back to draw out what people want built. It answers a plain question that bears
+  on SDD or on the feature being discussed, turns away what is neither, and never supplies
+  a requirement, a scope or an acceptance criterion of its own. Its name was set from the
+  Backstage form.
 - Skills in `src/agent/skills/`, in the published Agent Skills format. A skill says what one
   kind of session is about. The project starts with none: until one is added, the persona
   is the agent's whole prompt.

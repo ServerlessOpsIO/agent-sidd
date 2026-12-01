@@ -2,7 +2,9 @@
 
 Feature design and creation via SDD with GitHub SpecKit.
 
-A conversational AI agent, SiDD. It is built with the
+SiDD is a conversational AI agent that facilitates spec-driven development (SDD)
+conversations for engineering teams. It asks, listens and reflects back, to draw out what
+people want built, and it supplies none of their requirements for them. It is built with the
 [Strands Agents SDK](https://strandsagents.com/), uses a model on Amazon Bedrock, and is
 hosted on
 [Amazon Bedrock AgentCore Runtime](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/agents-tools-runtime.html).
@@ -10,7 +12,8 @@ Infrastructure is defined with [AWS SAM](https://aws.amazon.com/serverless/sam/)
 GitHub Actions.
 
 The agent starts with an initial prompt, its persona, and no skills: it holds a
-conversation as the persona describes. Give it a skill and it can lead people through a
+conversation as the persona describes, as a facilitator of spec-driven development. Give it
+a skill and it can lead people through a
 structured session and give them a written document at the end. The project came with
 everything a session needs except its subject: the session record, stages, hints, the
 facilitator's notes, the written document, conversation memory and delivery.
