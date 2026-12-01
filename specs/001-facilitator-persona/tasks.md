@@ -114,9 +114,9 @@ the project's checks.
 **Purpose**: The conversational checks, and what is left for after the merge
 
 - [X] T022 Review the whole diff against FR-011: no SDD skill, no session wording in the persona, nothing changed in `src/common/`, `src/handlers/`, `template.yaml` or the workflows, and no file in `src/agent/` changed other than `persona.md`
-- [ ] T023 Push `feature/001-facilitator-persona`, wait for the `Branches` workflow to deploy `agent-sidd-<branch slug>`, and confirm its tests and the `Slack app` check pass
-- [ ] T024 Run quickstart.md section 2 against the branch's agent: the three questions three times each with `scripts/invoke.py`, and record the nine replies and whether each passes in the pull request (FR-002)
-- [ ] T025 Run the extra questions in quickstart.md section 2 (a greeting, a plain question about SDD, a request that is not SDD, a plain question that serves neither) and note the replies in the pull request as information, not as a gate
+- [X] T023 Push `feature/001-facilitator-persona`, wait for the `Branches` workflow to deploy `agent-sidd-<branch slug>`, and confirm its tests and the `Slack app` check pass
+- [X] T024 Run quickstart.md section 2 against the branch's agent: the three questions three times each with `scripts/invoke.py`, and record the nine replies and whether each passes in the pull request (FR-002)
+- [X] T025 Run the extra questions in quickstart.md section 2 (a greeting, a plain question about SDD, a request that is not SDD, a plain question that serves neither) and note the replies in the pull request as information, not as a gate
 - [X] T026 Open the pull request, comment on issue #1 with progress, and state in both that the acceptance test in Slack is run after the merge
 - [ ] T027 After the merge and the `Main` deployment, run quickstart.md section 3 in a private Slack channel made for it, record the nine results and the time each took on issue #1, and remove the channel (SC-001, SC-002). Run by a person.
 - [ ] T028 After the merge, delete the branch's stack `agent-sidd-<branch slug>` as `docs/handbook/05-ci-cd.md` "Branch stacks" describes
