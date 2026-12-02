@@ -108,11 +108,12 @@ def test_the_key_is_read_once_in_five_minutes(github, clock):
 # --- the token ----------------------------------------------------------------
 
 
-def test_the_token_is_narrowed_to_one_repository_and_three_permissions(github):
+def test_the_token_is_narrowed_to_one_repository_and_four_permissions(github):
     app_for(github).open("billing").connect()
     assert github.token_requests == [{
         "repositories": ["billing"],
-        "permissions": {"contents": "write", "pull_requests": "write", "metadata": "read"},
+        "permissions": {"contents": "write", "pull_requests": "write", "issues": "write",
+                        "metadata": "read"},
     }]
 
 
@@ -172,7 +173,8 @@ def test_a_moved_repository(github):
     (500, {}, "/installation", "unavailable"),
     (503, {}, "/access_tokens", "unavailable"),
     (403, {}, "/access_tokens", "cannot_write"),
-    (422, {}, "/access_tokens", "cannot_write"),
+    # A 422 for a token is tried once more without the permission to write issues:
+    # see test_github_issues.py. It is not a failure by itself.
 ])
 def test_what_github_answers_becomes_one_key(github, status, headers, on, expected):
     github.fail(status, on=on, headers=headers)

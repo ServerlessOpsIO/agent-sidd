@@ -8,6 +8,13 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 
 WORKDIR /app
 
+# The agent works in its own clone of a repository and runs GitHub Spec Kit's
+# shell scripts there (see src/agent/workspace.py), so it needs git. bash is in
+# the base image already.
+RUN apt-get update \
+    && apt-get install --yes --no-install-recommends git ca-certificates \
+    && rm -rf /var/lib/apt/lists/*
+
 # The build context is the repository root, where the Pipfile lives. Only the
 # runtime packages in Pipfile.lock are installed, into the system Python.
 COPY Pipfile Pipfile.lock ./
