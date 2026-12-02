@@ -194,11 +194,13 @@ class Publishing:
 
     def offered(self, record):
         """Return the tools to offer: both, for a finished session where publishing is set up."""
-        return PUBLISH_TOOLS if self.set_up and record is not None and record.finished else ()
+        if record is None or not record.schema.publish:
+            return ()
+        return PUBLISH_TOOLS if self.set_up and record.finished else ()
 
     def lines(self, record):
         """Return what the model needs to know about publishing a session that has ended."""
-        if record is None or record.in_progress:
+        if record is None or record.in_progress or not record.schema.publish:
             return []
         if not self.set_up:
             return [NOT_SET_UP] if record.finished else []
@@ -236,6 +238,8 @@ class Publishing:
             session, rec.load_repositories(self.state), self.turn.today, self.turn.agent_name)
 
     def _offer(self, session):
+        if not session.schema.publish:
+            return ""
         read = [r["name"] for r in rec.load_repositories(self.state) if r.get("listed")]
         which = (f"Propose the repository {read[0]}, which was read in this session; they may "
                  "agree or name another." if len(read) == 1 else "Ask which repository.")

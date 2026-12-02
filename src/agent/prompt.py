@@ -77,6 +77,14 @@ def build_system_prompt(record, repositories=None, thread_ends_at=None, warn_end
         parts.append(f"# SKILL: {skill.name}\n\n{skill.instructions}")
         if record["stage"] in skill.stages:
             parts.append(f"# CURRENT STAGE: {record['stage']}\n\n{skill.reference(record['stage'])}")
+            # An optional part may add a section for the stage, after the skill's
+            # own guidance for it: the workspace adds the repository's own skill
+            # for a stage that follows one. Nothing else is ever placed here.
+            for extension in extensions:
+                section = getattr(extension, "stage_section", None)
+                added = section(record) if section else None
+                if added:
+                    parts.append(added)
     parts.append(_skills_section(skills))
     parts.append("# PERSONA\n\n" + PERSONA)
     return "\n\n".join(parts)
