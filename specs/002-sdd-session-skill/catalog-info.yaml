@@ -1,0 +1,32 @@
+apiVersion: backstage.io/v1alpha1
+kind: Resource
+metadata:
+  name: agent-sidd-spec-002
+  title: "002 - SiDD leads a spec-driven development session"
+  description: "As a user my agent can lead a spec-driven development session using GitHub SpecKit"
+  annotations:
+    github.com/project-slug: ServerlessOpsIO/agent-sidd
+    serverlessops.io/spec-dir: specs/002-sdd-session-skill
+    serverlessops.io/spec-number: "002"
+    serverlessops.io/spec-issue: "7"
+    serverlessops.io/spec-type: "feature"
+    backstage.io/source-location: url:https://github.com/ServerlessOpsIO/agent-sidd/tree/main/specs/002-sdd-session-skill/
+    backstage.io/techdocs-ref: dir:.
+  tags:
+    - speckit
+  links:
+    - url: https://github.com/ServerlessOpsIO/agent-sidd/blob/main/specs/002-sdd-session-skill/spec.md
+      title: Specification
+      icon: docs
+    - url: https://github.com/ServerlessOpsIO/agent-sidd/blob/main/specs/002-sdd-session-skill/plan.md
+      title: Implementation plan
+      icon: docs
+    - url: https://github.com/ServerlessOpsIO/agent-sidd/issues/7
+      title: Spec tracking issue
+      icon: github
+spec:
+  type: doc-spec
+  owner: group:00gjdgxs1ur6lsu
+  system: engineering-agents
+  dependsOn:
+    - component:default/agent-sidd
