@@ -350,8 +350,17 @@ class Workspace:
                          f"Branch in use: {ws.get('branch') or 'none yet'}."
                          + (f" Issue: #{feature['issue']}." if feature.get("issue") else ""))
         elif feature.get("shortName"):
-            lines.append(f"Feature proposed as \"{feature['shortName']}\", a {feature['issueType']}. "
-                         "Nothing is created until the user confirms the story on a later message.")
+            named = f"Feature proposed as \"{feature['shortName']}\", a {feature['issueType']}."
+            if (feature.get("proposedOnTurn") or 0) < record["turn"]:
+                # Said differently once the read-back is behind it, or it reads as
+                # an order to go on waiting and the user is asked again for ever.
+                lines.append(f"{named} The story was read back to the user on an earlier "
+                             "message, so this message may confirm it. If it does, call "
+                             "complete_stage now, without reading the story back or asking "
+                             "again. If it changes something, record the change first.")
+            else:
+                lines.append(f"{named} The story was read back on this message. Create nothing "
+                             "and end your reply: the user's next message may confirm it.")
         if ws.get("unsaved"):
             lines.append("Changes in the working copy are not yet saved to GitHub.")
         if ws.get("push"):
@@ -754,9 +763,12 @@ class Workspace:
         if feature.get("directory"):
             raise Refused(f"The feature is already under way as {feature['directory']}.")
         proposed = {"shortName": short_name, "issueType": issue_type, "title": title}
-        if all(feature.get(key) == value for key, value in proposed.items()) \
-                and feature.get("proposedOnTurn") is not None \
+        # The name and the type are what the user was asked to confirm. A title
+        # worded a little differently the second time is not a new proposal.
+        same = feature.get("shortName") == short_name and feature.get("issueType") == issue_type
+        if same and feature.get("proposedOnTurn") is not None \
                 and feature["proposedOnTurn"] < session["turn"]:
+            feature["title"] = title
             # The same proposal, on a later message: it is not proposed afresh, or a
             # user who says yes would be asked again for ever.
             return (

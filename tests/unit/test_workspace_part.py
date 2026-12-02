@@ -405,6 +405,28 @@ def test_proposing_the_same_story_again_does_not_ask_the_user_again(world):
     assert "specification stage" in world.turn.complete_stage()
 
 
+def test_what_the_model_is_told_changes_once_the_read_back_is_behind_it(world):
+    """Found in rehearsal: one unchanging line read as an order to keep waiting."""
+    world.story()
+    world.part.confirm_story("export-csv", "feature", "Export a report")
+    told = " ".join(world.part.lines(world.session))
+    assert "read back on this message" in told and "end your reply" in told
+    world.message(text="Yes, go ahead.")
+    told = " ".join(world.part.lines(world.session))
+    assert "read back to the user on an earlier message" in told
+    assert "call complete_stage now, without reading the story back or asking again" in told
+    assert "on a later message" not in told
+
+
+def test_a_title_worded_differently_is_not_a_new_proposal(world):
+    world.story()
+    world.part.confirm_story("export-csv", "feature", "Export a report")
+    world.message(text="Yes.")
+    assert "already read back" in world.part.confirm_story("export-csv", "feature", "Export a report.")
+    assert world.held["feature"]["title"] == "Export a report."
+    assert "specification stage" in world.turn.complete_stage()
+
+
 def test_a_changed_proposal_is_read_back_and_confirmed_afresh(world):
     world.story()
     world.part.confirm_story("export-csv", "feature", "Export a report")
