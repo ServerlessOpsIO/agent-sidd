@@ -13,7 +13,7 @@
 
 display_information:
   name: "SiDD"
-  description: "Spec-driven design agent"
+  description: "Spec-driven development agent"
 
 features:
   bot_user:

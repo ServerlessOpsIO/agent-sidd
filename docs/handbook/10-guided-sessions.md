@@ -209,16 +209,21 @@ documents. Its rules each sit under a fixed heading that `tests/unit/test_prompt
 for: change the test with the rule. The persona must not name a stage, a tool or anything
 about a session; a test fails if it does.
 
-The persona says nothing about what the agent may or may not take on. Two things you may
-want to add to it, once it has skills:
+SiDD's persona says what it takes on and what it leaves to the people it talks with:
 
-- **That it does only what its skills cover.** As generated, the agent answers anything
-  its persona allows, and starts a session when asked for what a skill does. To have it
-  decline everything else, say so under "Rules that always hold".
-- **That it never does the participants' work.** The rule is in "How to lead" in
-  `src/common/common/session/guide.md`, which the model is given before the skill. The
-  model follows best what comes last, and the persona comes last, so repeat the rule there
-  if your agent must hold to it under pressure.
+- **It turns away what is not spec-driven development.** Under "Who you are", the persona
+  has SiDD say briefly that such a request is not what it is for, and what it can do
+  instead. It still answers a plain question that bears on spec-driven development or on
+  the feature being discussed. This is guidance, not one of the rules that always hold.
+- **It never supplies the user's requirements.** This is the fourth rule under "Rules that
+  always hold". SiDD asks for a requirement, a scope or an acceptance criterion and the
+  user states it. SiDD may draft the user story from what was said, and whatever it puts
+  forward is a proposal until the user confirms it. The shared guide's "How to lead" in
+  `src/common/common/session/guide.md` has a rule of the same kind for sessions. The model
+  follows best what comes last, and the persona comes last, so the rule is held under
+  pressure.
+- **It speaks of the user or the team.** The user when one person takes part in a
+  conversation, the team when several do.
 
 If your agent should do some of the work itself, rewrite that rule in the guide.
 
