@@ -399,7 +399,7 @@ def test_the_story_stage_cannot_be_left_without_the_read_back(world):
     world.story()
     assert "has not been read back and confirmed" in world.turn.complete_stage()
     assert "has not been read back and confirmed" in world.turn.go_to_stage("specify")
-    assert "has not been read back and confirmed" in world.turn.request_change("skip_stage")
+    assert "The user story cannot be skipped" in world.turn.request_change("skip_stage")
     assert world.session["stage"] == "story"
 
 
@@ -581,12 +581,12 @@ def test_the_plan_phase_is_not_entered_until_the_pull_request_is_merged(world, p
     world.github.set_state("spec/001-export-csv", pull_state)
     world.message(text="The PR is merged, start the plan phase.")
     for attempt in (world.turn.complete_stage, lambda: world.turn.go_to_stage("plan"),
-                    lambda: world.turn.go_to_stage("tasks"),
-                    lambda: world.turn.request_change("skip_stage")):
+                    lambda: world.turn.go_to_stage("tasks"), lambda: world.turn.go_to_stage("plan-pr")):
         answer = attempt()
         assert answer.startswith("Not done.") and said in answer
         assert "Do not take anyone's word" in answer
     assert world.session["stage"] == "spec-pr"
+    assert "not the phase of the current stage" in world.part.begin_phase("plan")
 
 
 def test_the_plan_phase_is_not_entered_when_there_is_no_pull_request(world):
@@ -934,3 +934,55 @@ def test_the_prompt_carries_the_repository_s_skill_after_the_stage_s_own_guidanc
     assert text.index("# CURRENT STAGE: clarify") < text.index("# THE REPOSITORY'S SPEC KIT SKILL") \
         < text.index("# AVAILABLE SKILLS") < text.index("# PERSONA")
     assert "Repository open: shop (private)." in text and "## Working in a repository" in text
+
+
+# --- what cannot be skipped ----------------------------------------------------
+
+
+def test_the_stages_that_are_controls_cannot_be_skipped(world):
+    world.story()
+    assert "The user story cannot be skipped" in world.turn.request_change("skip_stage")
+    world.part.confirm_story("export-csv", "feature", "Export a report")
+    world.message(text="Yes.")
+    world.turn.complete_stage()
+    world.part.begin_phase("spec")
+    world.part.start_step("specify")
+    world.message()
+    world.turn.complete_stage()
+    assert world.turn.request_change("skip_stage").startswith("Skipped."), "clarify may be skipped"
+    assert world.session["stage"] == "spec-pr"
+    assert "pull request cannot be skipped" in world.turn.request_change("skip_stage")
+    assert world.session["stage"] == "spec-pr"
+
+
+def test_the_plan_s_pull_request_cannot_be_skipped(world):
+    world.planning()
+    world.turn.go_to_stage("plan-pr")
+    assert "The plan's pull request cannot be skipped" in world.turn.request_change("skip_stage")
+    assert world.session["stages"]["plan-pr"] == "in_progress"
+
+
+# --- a session in a thread, and where a step's report goes ---------------------
+
+
+def test_a_step_keeps_where_its_report_is_to_be_posted(world):
+    from common.session import tools as session_tools
+
+    world.confirmed()
+    world.part.begin_phase("spec")
+    world.message()
+    world.turn.conversation_type = session_tools.CHANNEL_THREAD
+    world.turn.reply_to = {"teamId": "T1", "channel": "C1", "threadTs": "1.2", "user": "U1"}
+    world.turn.session_id, world.turn.actor_id = "slack-T1-C1-1-2", None
+    world.part.start_step("specify")
+    assert world.steps.last.reply_to == {
+        "replyTo": {"teamId": "T1", "channel": "C1", "threadTs": "1.2", "user": "U1"},
+        "sessionId": "slack-T1-C1-1-2", "actorId": None, "conversationType": "channel_thread",
+    }
+
+
+def test_a_caller_that_gave_nowhere_to_reply_is_sent_no_notice(world):
+    world.confirmed()
+    world.part.begin_phase("spec")
+    world.part.start_step("specify")
+    assert world.steps.last.reply_to is None

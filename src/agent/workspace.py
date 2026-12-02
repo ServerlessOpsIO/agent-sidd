@@ -72,6 +72,14 @@ COMMAND_OF_STEP = {
     "specify": "specify", "clarify-scan": "clarify", "plan": "plan",
     "checklist": "checklist", "tasks": "tasks", "analyze": "analyze",
 }
+# The stages that are controls. A user may have any other stage skipped.
+NOT_SKIPPED = {
+    STORY: "The user story cannot be skipped: nothing is made until the user has confirmed it. Say so.",
+    "spec-pr": "The specification's pull request cannot be skipped: it is where the user "
+               "reviews the specification, and the Plan phase waits for it to be merged. Say so.",
+    "plan-pr": "The plan's pull request cannot be skipped: it is where the user reviews the "
+               "plan. Say so.",
+}
 WRITING = ("write_file", "edit_file", "save_progress", "resolve_push")
 OFFERED = {
     STORY: ("confirm_story",),
@@ -282,6 +290,7 @@ class Workspace:
         self._copies = {}
         if self.set_up:
             turn.before_stage.append(self._may_enter)
+            turn.before_skip.append(self._may_skip)
             self._absorb()
 
     # What the decorators shared with the session's own tools expect of a tool's owner.
@@ -752,6 +761,11 @@ class Workspace:
             "create in the repository: a branch, an issue and later a pull request. Create "
             "nothing. When the user confirms on a later message, complete the stage."
         )
+
+    def _may_skip(self, session, stage):
+        """Refuse to skip a stage that is a control: the user story, or a phase's pull request."""
+        if session.schema.phases and stage in NOT_SKIPPED:
+            raise Refused(NOT_SKIPPED[stage])
 
     def _may_enter(self, session, stage):
         """Refuse a stage that may not be entered yet. Called by the session's own tools."""

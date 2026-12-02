@@ -147,6 +147,10 @@ class Turn:
         # Refused, with a sentence for the model, when the stage may not be
         # entered. The record is then left as it was.
         self.before_stage = []
+        # Checks an optional part makes before a stage is skipped. Each is given
+        # the record and the name of the stage that would be skipped, and raises
+        # Refused when it may not be.
+        self.before_skip = []
 
     def _may_enter(self, session, stage):
         """Raise Refused when an optional part does not allow a stage to be entered."""
@@ -309,6 +313,8 @@ class Turn:
             action: One of skip_stage, finish, abandon.
         """
         if action == "skip_stage" and session.in_progress:
+            for check in self.before_skip:
+                check(session, session["stage"])
             self._may_enter(session, session.schema.next_stage(session["stage"]))
         if session.request_change(action) == "applied":
             return self._skipped(session)

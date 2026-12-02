@@ -188,6 +188,8 @@ SDD_MUST_SAY = [
     "DO NOT rely on what you remember of an earlier conversation",
     "Implementing the feature is not part of a session, and neither is a project constitution",
     "Say what you found, before doing anything else",
+    "Asked to start on another feature while one is\nin progress, say that this leaves the first",
+    "Leaving it closes nothing and deletes nothing on GitHub",
 ]
 
 SDD_STAGES_MUST_SAY = {
