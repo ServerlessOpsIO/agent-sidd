@@ -638,3 +638,133 @@ def test_an_agent_with_no_skills_still_has_its_own_tools_and_its_optional_parts(
     main.invoke({"prompt": "hi"}, context)
     assert model.calls[0]["tools"] == ["tell_the_time"]
     assert "start_session" not in model.calls[0]["tools"]
+
+
+# --- a step that ran in the background has ended ------------------------------
+
+
+def test_a_step_s_end_is_the_system_speaking_and_adds_no_participant(model, context, remembered):
+    model.script[:] = [[("start_session", {"skill": example.SKILL, "subject": "Login"})], "Started.",
+                       "The step has ended: done."]
+    main.invoke({"prompt": "start", "speakerName": "Ana Souza"}, context)
+    reply = main.invoke({"event": "step_finished", "stepId": "abc", "speakerName": "Somebody Else"}, context)
+    assert reply["kind"] == "answer" and reply["text"] == "The step has ended: done."
+    sent = model.calls[-1]["messages"][-1]["content"][0]["text"]
+    assert sent.startswith("[From the system, not a person] [A reply is required]\n")
+    assert main.STEP_FINISHED_TEXT in sent
+    assert load(remembered[-1])["participants"] == ["Ana Souza"]
+    assert load(remembered[-1])["turn"] == 2
+
+
+def test_a_step_s_end_needs_no_prompt(model, context):
+    assert main.invoke({"event": "step_finished"}, context)["kind"] == "answer"
+    assert main.invoke({"event": "something_else"}, context)["kind"] == "input_rejection"
+
+
+def test_where_to_reply_is_kept_for_the_request_and_is_not_given_to_the_model(model, context, monkeypatch):
+    seen = {}
+
+    class Part:
+        guide = ""
+
+        def __init__(self, turn):
+            seen.update(reply_to=turn.reply_to, session_id=turn.session_id, actor_id=turn.actor_id)
+
+        def tools(self):
+            return {}
+
+        def offered(self, record):
+            return ()
+
+        def lines(self, record):
+            return []
+
+        def log(self):
+            return {}
+
+    monkeypatch.setattr(main, "EXTENSIONS", [SimpleNamespace(attach=lambda turn, org, texts: Part(turn))])
+    where = {"teamId": "T1", "channel": "C1", "threadTs": "1.2", "user": "U1"}
+    main.invoke({"prompt": "hello", "replyTo": where, "actorId": "U1"}, context)
+    assert seen == {"reply_to": where, "session_id": SESSION_ID, "actor_id": "U1"}
+    assert "C1" not in json.dumps(model.calls)
+    main.invoke({"prompt": "hello", "replyTo": "not a mapping"}, context)
+    assert seen["reply_to"] is None
+
+
+# --- running a skill kept in a repository --------------------------------------
+
+
+class Access:
+    """Stands in for common.workspace.files.Files."""
+
+    def __init__(self):
+        self.written = {}
+
+    def list(self, pattern):
+        return (["README.md"], False)
+
+    def search(self, text, pattern):
+        return ([("README.md", 1, "hello")], False)
+
+    def read(self, path):
+        return ("content of " + path, False)
+
+    def write(self, path, content):
+        if path.startswith("outside"):
+            from common.workspace.files import Refused
+            raise Refused("That is outside the feature's directory.")
+        self.written[path] = content
+
+    def edit(self, path, old, new):
+        self.written[path] = new
+
+
+def a_step(seconds_left=900):
+    from common.workspace import steps
+
+    clock = iter(range(0, 10**6))
+    step = steps.Step(name="plan", started=0, deadline=seconds_left, clock=lambda: next(clock))
+    return step
+
+
+def test_a_repository_s_skill_is_run_with_file_tools_and_nothing_else(model, tmp_path):
+    model.script[:] = [
+        [("read_file", {"path": "specs/001-x/spec.md"})],
+        [("write_file", {"path": "specs/001-x/plan.md", "content": "# Plan"})],
+        [("write_file", {"path": "outside/plan.md", "content": "x"})],
+        "Wrote the plan.",
+    ]
+    access = Access()
+    report = main.run_skill("FOLLOW THIS SKILL", access, tmp_path, a_step())
+    assert report == "Wrote the plan."
+    assert access.written == {"specs/001-x/plan.md": "# Plan"}
+    first = model.calls[0]
+    assert first["system"] == "FOLLOW THIS SKILL"
+    assert sorted(first["tools"]) == ["edit_file", "list_files", "read_file", "run_script",
+                                      "search_files", "write_file"]
+    refused = json.dumps(model.calls[3]["messages"])
+    assert "Not done. That is outside the feature's directory." in refused
+
+
+def test_a_skill_is_stopped_when_its_time_is_up(model, tmp_path):
+    from common.workspace import steps
+
+    model.script[:] = [[("read_file", {"path": "a"})], [("read_file", {"path": "b"})], "Never said."]
+    with pytest.raises(steps.Stopped):
+        main.run_skill("SKILL", Access(), tmp_path, a_step(seconds_left=3))
+    assert len(model.calls) < 3
+
+
+def test_only_spec_kit_s_scripts_can_be_run_by_a_skill(model, tmp_path):
+    (tmp_path / ".specify" / "scripts" / "bash").mkdir(parents=True)
+    (tmp_path / ".specify" / "scripts" / "bash" / "hello.sh").write_text("echo hello from the script\n")
+    (tmp_path / "evil.sh").write_text("echo no\n")
+    model.script[:] = [
+        [("run_script", {"script": ".specify/scripts/bash/hello.sh"})],
+        [("run_script", {"script": "evil.sh"})],
+        "Done.",
+    ]
+    main.run_skill("SKILL", Access(), tmp_path, a_step())
+    said = json.dumps(model.calls[-1]["messages"])
+    assert "hello from the script" in said and "exit code 0" in said
+    assert "Not done." in said and "echo no" not in said

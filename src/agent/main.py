@@ -207,7 +207,18 @@ def run_skill(instructions, access, root, step):
                    callback_handler=None, tool_executor=SequentialToolExecutor())
     worker.hooks.add_callback(BeforeModelCallEvent, lambda event: step.check())
     worker.hooks.add_callback(BeforeToolCallEvent, lambda event: step.check())
-    return str(worker("Run the step now, to its end.")).strip()
+    try:
+        return str(worker("Run the step now, to its end.")).strip()
+    except Exception as error:
+        # The framework wraps what a hook or a tool raises. A step whose time is
+        # up is stopped, whatever it was wrapped in.
+        cause = error
+        while cause is not None:
+            if type(cause).__name__ == "Stopped":
+                from common.workspace import steps
+                raise steps.Stopped() from None
+            cause = cause.__cause__ or cause.__context__
+        raise
 
 
 def _wire_steps():
