@@ -1,0 +1,20 @@
+{
+  "Records": [
+    {
+      "messageId": "5d1f7a52-3c7e-4f0b-9a55-6f1f3f5b8c21",
+      "receiptHandle": "MessageReceiptHandle",
+      "body": "{\"replyTo\": {\"teamId\": \"T0123ABCD\", \"channel\": \"C0123ABCDEF\", \"threadTs\": \"1731790000.111111\", \"user\": \"U0123ABCD\"}, \"sessionId\": \"slack-T0123ABCD-C0123ABCDEF-1731790000-111111\", \"actorId\": null, \"conversationType\": \"channel_thread\", \"stepId\": \"8f1c2d3e4a5b4c6d8e9f0a1b2c3d4e5f\"}",
+      "attributes": {
+        "ApproximateReceiveCount": "1",
+        "SentTimestamp": "1731790600500",
+        "SenderId": "AROAEXAMPLE:agent-runtime",
+        "ApproximateFirstReceiveTimestamp": "1731790600600"
+      },
+      "messageAttributes": {},
+      "md5OfBody": "e4e68fb7bd0e697a0ae8f1bb342846b3",
+      "eventSource": "aws:sqs",
+      "eventSourceARN": "arn:aws:sqs:us-east-1:012345678910:step-notices",
+      "awsRegion": "us-east-1"
+    }
+  ]
+}

@@ -114,6 +114,13 @@ def _ask_agent(
                 addressed=mentioned,
                 message_id=message.deduplication_id(),
                 thread_ends_at=_thread_ends_at(message),
+                # Where ReportStep posts the report of a step this message starts.
+                reply_to={
+                    'teamId': message.teamId,
+                    'channel': message.channel,
+                    'threadTs': message.reply_thread_ts(),
+                    'user': message.user,
+                },
             )
             record['agentRequestId'] = reply.request_id
             return reply
