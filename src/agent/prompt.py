@@ -117,6 +117,11 @@ def user_message(prompt, speaker_name, quiet_allowed):
     return f"[From: {speaker_name}] {marker}\n{prompt}"
 
 
+def system_message(text):
+    """Return a message that comes from the system and not from a person, as the model is given it."""
+    return f"[From the system, not a person] {REPLY_REQUIRED}\n{text}"
+
+
 def is_quiet(text):
     """Say whether a reply is the quiet marker and nothing else."""
     return text.strip() == QUIET_MARKER
