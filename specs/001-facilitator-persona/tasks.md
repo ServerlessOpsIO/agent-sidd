@@ -118,8 +118,8 @@ the project's checks.
 - [X] T024 Run quickstart.md section 2 against the branch's agent: the three questions three times each with `scripts/invoke.py`, and record the nine replies and whether each passes in the pull request (FR-002)
 - [X] T025 Run the extra questions in quickstart.md section 2 (a greeting, a plain question about SDD, a request that is not SDD, a plain question that serves neither) and note the replies in the pull request as information, not as a gate
 - [X] T026 Open the pull request, comment on issue #1 with progress, and state in both that the acceptance test in Slack is run after the merge
-- [ ] T027 After the merge and the `Main` deployment, run quickstart.md section 3 in a private Slack channel made for it, record the nine results and the time each took on issue #1, and remove the channel (SC-001, SC-002). Run by a person.
-- [ ] T028 After the merge, delete the branch's stack `agent-sidd-<branch slug>` as `docs/handbook/05-ci-cd.md` "Branch stacks" describes
+- [X] T027 After the merge and the `Main` deployment, run quickstart.md section 3 in a private Slack channel made for it, record the nine results and the time each took on issue #1, and remove the channel (SC-001, SC-002). Run by a person.
+- [X] T028 After the merge, delete the branch's stack `agent-sidd-<branch slug>` as `docs/handbook/05-ci-cd.md` "Branch stacks" describes
 
 ---
 

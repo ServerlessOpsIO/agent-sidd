@@ -4,7 +4,7 @@
 
 **Created**: 2026-12-01
 
-**Status**: Clarified
+**Status**: Implemented
 
 **Input**: User description: "As a user my agent's persona is that of a facilitator leading
 a spec-driven design conversation." The project owner expanded this in conversation into a
