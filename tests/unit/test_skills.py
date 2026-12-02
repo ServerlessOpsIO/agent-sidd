@@ -203,6 +203,7 @@ SDD_STAGES_MUST_SAY = {
         "Read the whole story back",
         "Say what confirming will create in the repository: a branch, an issue, and later a pull\n   request",
         "Run nothing and\ncreate nothing until the user confirms, in a message after the read-back",
+        "**in the same reply as the\nread-back**", "**Ask for confirmation\nonce.**",
     ],
     "specify": [
         "Say that **it is a proposal**", "Open the issue", "Start nothing\n   else while it runs",

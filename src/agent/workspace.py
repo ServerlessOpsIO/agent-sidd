@@ -753,13 +753,25 @@ class Workspace:
         feature = ws.get("feature") or {}
         if feature.get("directory"):
             raise Refused(f"The feature is already under way as {feature['directory']}.")
-        ws["feature"] = {"shortName": short_name, "issueType": issue_type, "title": title,
-                         "proposedOnTurn": session["turn"]}
+        proposed = {"shortName": short_name, "issueType": issue_type, "title": title}
+        if all(feature.get(key) == value for key, value in proposed.items()) \
+                and feature.get("proposedOnTurn") is not None \
+                and feature["proposedOnTurn"] < session["turn"]:
+            # The same proposal, on a later message: it is not proposed afresh, or a
+            # user who says yes would be asked again for ever.
+            return (
+                "This was already read back to the user on an earlier message. Do not read it "
+                "back again and do not ask again. If this message confirms the story, call "
+                "complete_stage now. If it changes something, record the change and read back "
+                "only what changed."
+            )
+        ws["feature"] = {**proposed, "proposedOnTurn": session["turn"]}
         return (
             f"Recorded as proposed: {short_name}, a {issue_type}, titled \"{title}\". Read the "
             "whole story back now, with the name and the type, and say what confirming will "
             "create in the repository: a branch, an issue and later a pull request. Create "
-            "nothing. When the user confirms on a later message, complete the stage."
+            "nothing. When the user's next message confirms, call complete_stage straight "
+            "away: do not call confirm_story again and do not ask a second time."
         )
 
     def _may_skip(self, session, stage):

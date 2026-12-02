@@ -395,6 +395,26 @@ def test_the_story_cannot_be_confirmed_on_the_message_that_read_it_back(world):
     assert "specification stage" in world.turn.complete_stage()
 
 
+def test_proposing_the_same_story_again_does_not_ask_the_user_again(world):
+    """Found in rehearsal: each yes made the model propose afresh, so the user was asked for ever."""
+    world.story()
+    world.part.confirm_story("export-csv", "feature", "Export a report")
+    world.message(text="Yes, go ahead.")
+    said = world.part.confirm_story("export-csv", "feature", "Export a report")
+    assert "already read back" in said and "call complete_stage now" in said
+    assert "specification stage" in world.turn.complete_stage()
+
+
+def test_a_changed_proposal_is_read_back_and_confirmed_afresh(world):
+    world.story()
+    world.part.confirm_story("export-csv", "feature", "Export a report")
+    world.message(text="Call it export-report.")
+    assert world.part.confirm_story("export-report", "feature", "Export a report").startswith("Recorded as proposed")
+    assert "only just read back" in world.turn.complete_stage()
+    world.message(text="Yes.")
+    assert "specification stage" in world.turn.complete_stage()
+
+
 def test_the_story_stage_cannot_be_left_without_the_read_back(world):
     world.story()
     assert "has not been read back and confirmed" in world.turn.complete_stage()

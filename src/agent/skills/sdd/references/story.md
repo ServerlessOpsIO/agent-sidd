@@ -57,8 +57,11 @@ When all six components are in hand:
    request.
 5. Ask whether the story is right and whether to go ahead.
 
-Record the name and the type with the tool for confirming the story. Run nothing and
-create nothing until the user confirms, in a message after the read-back. When they change
-something, change the record and read back what changed.
+Record the name, the type and the title with `confirm_story` **in the same reply as the
+read-back**, before you ask. Run nothing and
+create nothing until the user confirms, in a message after the read-back.
 
-Then complete the stage.
+When the user's next message confirms, complete the stage at once. **Ask for confirmation
+once.** DO NOT read the story back a second time, and DO NOT call `confirm_story` again
+unless the name, the type or the title has changed. When they change something, change the
+record and read back only what changed.
