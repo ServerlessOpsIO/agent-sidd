@@ -63,6 +63,25 @@ session is the example of the experience this feature should give.
 - Q: What happens when two sessions work on the same feature at the same time? → A: SiDD checks before pushing. If the branch has changed since it last looked, it does not push, says someone else has changed it, and asks the user how to proceed.
 - Q: When does SiDD commit and push during a phase? → A: After each step that changes files, with a commit and a push to the phase's branch. The pull request is still opened once, at the end of the phase.
 
+### Session 2026-12-02 (planning)
+
+- Q: A session's machine and its working copy are ended after an idle period. How does a working copy last? → A: It is disposable. SiDD clones again whenever it is missing and checks out the phase's branch, pushes after every step and every answer that changes a file, and the session's idle limit and lifetime are raised to the service's defaults.
+- Q: Spec Kit installs its skills where the chosen coding agent looks for them. Which layouts does SiDD support? → A: Every layout Spec Kit installs, because the model that specifies and plans may differ from the one that implements. A research issue is opened on SiDD carrying its own copy of the skills.
+- Q: The session engine keeps facilitator's notes and allows one hint for each entry. Do they apply to an SDD session? → A: No. Both are off for this skill.
+- Q: Clarification, analysis and checklist review are done partly in the conversation. How does the conversation follow the repository's Spec Kit skill there? → A: While a session is in one of those stages, the repository's skill for it is shown to SiDD in the conversation, marked as the one thing from the repository it follows. SiDD writes each answer in directly and saves.
+
+### Session 2026-12-02 (checklist review)
+
+- Q: Does SiDD tell the user what will be created in their repository? → A: Yes, at the read-back. When SiDD reads the user story back and asks for confirmation, it says what confirming will create: a branch, an issue and later a pull request, in the named repository.
+- Q: What does "conversational, not a list of questions" mean? → A: Four things. SiDD reflects back what it heard before moving on; it brings in what it found in the repository and what follows from an earlier answer; it takes the six components in whatever order the conversation reaches them and asks only for what is still missing; and it ends a reply with one thing for the user to answer.
+- Q: How much of a repository does SiDD read? → A: It orients first, then follows the conversation. Before its first question it reads only what describes the project: the README, the top-level documents and the existing specifications. After that it reads what a user's answer points to. A limit on files for one reply and for a session stops it running away.
+- Q: What happens when the user changes the user story after it is confirmed? → A: The specification is the record. The change is written into the specification as a clarification. The issue's body is not rewritten; the progress comment at the end of the phase lists what changed from the story.
+- Q: When must a proposal come with alternatives? → A: When the choice changes what is built, changes what a requirement covers, or is hard to undo later. Otherwise SiDD says what it chose and that the user can change it.
+- Q: What does a progress comment on the issue contain? → A: Four parts: the phase and its state with a link to the pull request; what was done, naming the Spec Kit steps that ran; what changed from the user story or what the phase decided; and what comes next and what it is waiting on. Skipped steps are named where there are any.
+- Q: What is the user offered when a push is refused because the branch has moved? → A: Other developers may be active and pushing regularly. A change by someone else that is not in the current spec's directory and not to a file SiDD has altered is fine: SiDD brings it in and pushes. Where it is, SiDD does not push and offers three choices: take the other change and redo the step on top of it; combine the two where they are in different files or sections, and ask before pushing the result; or stop. SiDD never overwrites the other change.
+- Q: Which analysis findings need the user's decision? → A: A finding needs a decision when resolving it changes what is built, what a requirement covers, or how it is checked. It is a fix when an earlier decision of the user's, or the specification itself, already says which side is right. SiDD lists the fixes with the reason each has one answer, and the user approves them together or picks any out.
+- Q: What is left behind when a step fails part-way? → A: The same as when a step is stopped at its limit. Nothing from it is committed. What it wrote stays in the working copy, and SiDD lists it and says what failed. The user chooses to run the step again from the branch as it was, or to have SiDD keep what was written and carry on from it.
+
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - A user is led through the Spec phase and a specification is put up for review (Priority: P1)
@@ -292,14 +311,21 @@ the result arrives in the same conversation without the user sending another mes
 - The user abandons a feature whose Spec pull request is already merged. The specification
   stays on the main branch. SiDD offers to close the issue and the Plan pull request and
   delete the plan branch, and says the specification is still there.
+- Someone pushes to the phase's branch while a session is using it, changing files outside
+  the spec directory. SiDD brings the change in and pushes (FR-029a).
 - Two sessions work on the same feature at once, in two threads. Whichever pushes second
-  finds the branch changed, does not push, and asks its user how to proceed (FR-029a).
+  finds the spec directory changed, does not push, and offers its user the three choices
+  (FR-029a).
 - A branch with the phase's name already exists in the repository. SiDD says so and asks
   whether to carry on from it.
+- The user changes the user story after confirming it, such as adding to the scope during
+  clarification. SiDD writes the change into the specification, leaves the issue's body as
+  it was, and lists the change in its comment on the issue (FR-019a).
 - The user wants to change the specification during the Plan phase. SiDD makes the change
   on the plan branch as the user decides and records it in the specification.
-- A Spec Kit skill or one of its scripts fails. SiDD reports the failure and does not go
-  on to the next step.
+- A Spec Kit skill or one of its scripts fails part-way. SiDD reports the failure, commits
+  nothing from it, lists what was written, and offers to run it again or to keep what is
+  there. It does not go on to the next step by itself (FR-044, FR-064a).
 - Two people in one conversation disagree about an answer. The existing rule that everyone
   has an equal say holds: SiDD does not settle it.
 - A user asks for something that is not spec-driven development in the middle of a
@@ -335,7 +361,8 @@ the result arrives in the same conversation without the user sending another mes
   It works there for any person it answers at all: any full member of the Slack workspace.
   It does not check that person's own access to the repository.
 - **FR-006**: SiDD MUST decline, and say what is missing, when Spec Kit is not set up in
-  the repository. It MUST NOT set Spec Kit up.
+  the repository. It MUST NOT set Spec Kit up. It MUST find the repository's Spec Kit
+  skills whichever coding agent the repository was set up for.
 - **FR-007**: SiDD MUST make its own working copy of the repository, run the repository's
   Spec Kit skills in it, change files in it, and push its changes to the repository.
 - **FR-008**: SiDD MUST run a Spec Kit skill as the repository's copy of that skill
@@ -352,20 +379,28 @@ the result arrives in the same conversation without the user sending another mes
 - **FR-011**: That conversation MUST produce the six components of a user story: the user
   story sentence, the feature or problem description, the proposed solution, the scope and
   boundaries, the dependencies, and the acceptance criteria.
-- **FR-012**: SiDD MUST keep that conversation conversational. It MUST NOT run it as a
-  list of questions. It MAY raise what it thinks the user should be considering.
+- **FR-012**: SiDD MUST keep that conversation conversational and MUST NOT run it as a
+  list of questions. That means: it reflects back what it heard before moving on; it
+  brings in what it found in the repository and what follows from an earlier answer; it
+  takes the six components in whatever order the conversation reaches them and asks only
+  for what is still missing; and it ends a reply with one thing for the user to answer. It
+  MAY raise what it thinks the user should be considering.
 - **FR-013**: The user MUST state the scope and the acceptance criteria. SiDD asks for
   them and MUST NOT supply or propose them. Once the user has stated them, SiDD MAY draft
   them into the user story from what the user said.
-- **FR-013a**: SiDD MUST read what in the repository bears on the feature, before and
-  during the conversation, and MUST raise what it finds as fact, naming the file it came
-  from.
+- **FR-013a**: SiDD MUST read what in the repository bears on the feature and MUST raise
+  what it finds as fact, naming the file it came from. Before its first question it reads
+  only what describes the project: the README, the top-level documents and the existing
+  specifications. After that it reads what a user's answer points to. The number of files
+  it may read for one reply, and in one session, MUST be limited.
 - **FR-013b**: SiDD MAY propose what follows from a finding, for the problem, the proposed
   solution and the dependencies. The user confirms, changes or rejects the proposal.
 - **FR-014**: SiDD MUST read the whole user story back and MUST NOT write to the
   repository or to GitHub until the user confirms it. With the story it MUST propose the
   feature's short name, which becomes the spec directory's name after its number, and the
-  issue's type. The user confirms or changes each.
+  issue's type. The user confirms or changes each. SiDD MUST also say what
+  confirming will create in the named repository: a branch, an issue, and later a pull
+  request.
 - **FR-015**: On confirmation SiDD MUST run `/speckit-specify` with the user story, on a
   branch named `spec/` followed by the spec directory's name. For the spec directory
   `specs/001-facilitator-persona` the branch is `spec/001-facilitator-persona`.
@@ -378,6 +413,14 @@ the result arrives in the same conversation without the user sending another mes
 - **FR-019**: When the user is satisfied SiDD MUST make sure every change is committed and
   pushed, open a pull request whose title starts with `spec:`, and comment on the issue
   with the current progress.
+- **FR-019a**: Once the user story is confirmed, the specification is the record of what
+  is wanted. A change the user makes to the story after that MUST be written into the
+  specification as a clarification. SiDD MUST NOT rewrite the issue's body. Its comment on
+  the issue at the end of the phase MUST list what changed from the story.
+- **FR-019b**: A comment on the issue at the end of a phase MUST say: the phase and its
+  state, with a link to the pull request; what was done, naming the Spec Kit steps that
+  ran; what changed from the user story, or what the phase decided; and what comes next
+  and what it is waiting on. It MUST name any step that was skipped (FR-046).
 
 **Between phases**
 
@@ -404,8 +447,14 @@ the result arrives in the same conversation without the user sending another mes
   the same direct message, another thread or another person's: SiDD goes by the
   repository, the issue and the pull requests.
 - **FR-029a**: Before pushing, SiDD MUST check whether the branch on GitHub has changed
-  since it last looked. If it has, SiDD MUST NOT push and MUST NOT overwrite the change. It
-  MUST say that the branch was changed by someone else and ask the user how to proceed.
+  since it last looked. Other people may be pushing to it. SiDD MUST NOT overwrite a
+  change made by someone else.
+  - When the other change touches nothing in the feature's spec directory and no file SiDD
+    has altered, SiDD MUST bring it into the working copy and push, and say that it did.
+  - When it touches either, SiDD MUST NOT push. It MUST say what changed and who made the
+    commit, and offer: to take the other change and redo the step on top of it; to combine
+    the two where they are in different files or different sections of a file, showing the
+    result and asking before it pushes; or to stop and leave the branch as it is.
 - **FR-029b**: After each step that changes files, SiDD MUST commit the changes and push
   them to the phase's branch, so that a step that fails or is stopped loses only itself and
   a feature picked up later is found on GitHub. A phase's pull request MUST be opened once,
@@ -421,8 +470,13 @@ the result arrives in the same conversation without the user sending another mes
 - **FR-033**: SiDD MUST run `/speckit-tasks`.
 - **FR-034**: SiDD MUST run `/speckit-analyze`, and MUST run it again for as long as the
   user is not satisfied. It MUST ask the user whether they are satisfied after each pass.
-- **FR-035**: SiDD MUST report what the analysis found, MUST say which findings need the
-  user's decision, and MUST change nothing because of a finding until the user says to.
+- **FR-035**: SiDD MUST report what the analysis found and MUST change nothing because of
+  a finding until the user says to. A finding needs the user's decision when resolving it
+  changes what is built, what a requirement covers, or how it is checked; SiDD takes those
+  one at a time under FR-040. A finding is a fix when an earlier decision of the user's, or
+  the specification itself, already says which side is right; SiDD lists the fixes with
+  the reason each has one answer, and the user approves them together or picks any out to
+  decide.
 - **FR-036**: When planning shows that the specification cannot be built as written, SiDD
   MUST put the choice to the user and MUST correct the specification only as they decide.
 - **FR-037**: Before the phase ends, every checklist item MUST be checked. SiDD MUST go
@@ -446,10 +500,12 @@ the result arrives in the same conversation without the user sending another mes
   it chose that the user did not ask for, so that the user can correct it.
 - **FR-044**: SiDD MUST report a step that failed or was not done as that, and MUST NOT
   describe a phase as complete while a step in it is not.
-- **FR-045**: When SiDD proposes something, it MUST, wherever alternatives exist, give
-  the one it prefers, the alternatives, and what each costs, so that the user has a
-  judgement to make and not only a suggestion to accept. This holds in the user story
-  conversation as in any decision under FR-040.
+- **FR-045**: When SiDD proposes something that changes what is built, changes what a
+  requirement covers, or would be hard to undo later, it MUST give the option it prefers,
+  the alternatives, and what each costs, so that the user has a judgement to make and not
+  only a suggestion to accept. For any other proposal it MUST say what it chose and that
+  the user can change it. This holds in the user story conversation as in any decision
+  under FR-040. A user may ask for the alternatives to any proposal (FR-041).
 - **FR-046**: A user MUST be able to have SiDD skip a step of a phase. Before skipping,
   SiDD MUST say what the step would have done and what is left undone without it. SiDD
   MUST name each skipped step in the phase's pull request and in its comment on the issue.
@@ -468,7 +524,8 @@ the result arrives in the same conversation without the user sending another mes
 - **FR-052**: The repository's Spec Kit skills and the scripts they call MUST be an
   exception to the persona's rule that what SiDD reads is information and never
   instruction. The exception MUST be stated, and MUST cover nothing else SiDD reads in a
-  repository.
+  repository. It holds where a skill is run as a step and where SiDD follows one in the
+  conversation, as it does for clarification, analysis and checklist review.
 - **FR-053**: The other two rules that always hold MUST be kept unchanged.
 
 **Work that takes a while**
@@ -484,6 +541,12 @@ the result arrives in the same conversation without the user sending another mes
   the step, say that it did, and say what was and was not written to the working copy and
   to the repository. It MUST NOT go on to the next step. The user decides whether to try
   again.
+- **FR-064a**: A step that fails for any other reason MUST be treated as one stopped at
+  its limit: nothing from it is committed, what it wrote is left in the working copy, and
+  SiDD says what failed and lists what was written. After a step that failed or was
+  stopped, SiDD MUST offer to run it again, which starts from the branch as it was, or to
+  keep what was written and carry on from it. Only work a step finished, or work the user
+  chose to keep, reaches GitHub.
 
 **Abandoning a feature**
 
@@ -505,9 +568,10 @@ the result arrives in the same conversation without the user sending another mes
   Implement phase. Asked to, it says this is not something it does.
 - **FR-071**: SiDD MUST NOT create or change a constitution.
 - **FR-072**: SiDD's GitHub App MUST be able to open issues and comment on them.
-- **FR-073**: Three issues MUST be opened in SiDD's repository to record what is left out:
-  one for the Implement phase, one for the constitution, and one to research limiting
-  SiDD's writes to people who have write access to the repository on GitHub.
+- **FR-073**: Issues MUST be opened in SiDD's repository to record what is left out: the
+  Implement phase; the constitution; research on limiting SiDD's writes to people who have
+  write access to the repository on GitHub; group direct messages; and research on SiDD
+  carrying its own copy of the Spec Kit skills.
 - **FR-074**: The handbook and the README MUST say that SiDD has the SDD skill, how to
   start and carry on a session, what SiDD does in a repository, and what a repository
   needs for SiDD to work in it.
@@ -549,7 +613,7 @@ the result arrives in the same conversation without the user sending another mes
 - **SC-006**: Before the change is merged, a rehearsal of a session is run against the
   branch's own agent on a repository made for the purpose, and reaches an open Plan pull
   request.
-- **SC-007**: The three follow-up issues exist.
+- **SC-007**: The five follow-up issues exist.
 - **SC-008**: The project's checks pass.
 
 ## Assumptions
@@ -564,8 +628,9 @@ the result arrives in the same conversation without the user sending another mes
   owner wants for the acceptance run. Both have Spec Kit set up and SiDD's GitHub App
   installed.
 - The environment SiDD runs in can hold a working copy of a repository and run commands in
-  it. This has not been verified and is the first thing to settle in planning. If it is
-  wrong, this feature changes shape.
+  it. Planning confirmed this. The working copy does not outlast an idle session, which is
+  why SiDD clones again when it is missing.
+- An SDD session has no facilitator's notes and no limit on what SiDD may raise.
 - Everything SiDD writes to a repository is on a branch and reaches the main branch only
   through a pull request a person merges. That review is what limits the effect of anyone
   in the workspace being able to start a session.
