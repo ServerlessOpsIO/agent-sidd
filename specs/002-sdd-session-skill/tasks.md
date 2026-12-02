@@ -198,7 +198,7 @@ Conventional Commits.
 
 ## Phase 10: Checking and delivery
 
-- [ ] T069 Push `feature/002-sdd-session-skill`; the owner approves the `Branches` deployment; confirm its tests pass and the stack `agent-sidd-feature-002-sdd-session-skill` is deployed
+- [X] T069 Push `feature/002-sdd-session-skill`; the owner approves the `Branches` deployment; confirm its tests pass and the stack `agent-sidd-feature-002-sdd-session-skill` is deployed
 - [ ] T070 The owner adds `issues: write` to SiDD's GitHub App on GitHub and accepts it for the organisation, with any further permission T014 found is needed
 - [ ] T071 The owner makes the rehearsal repository with Spec Kit set up and the App installed
 - [ ] T072 Run the rehearsal, quickstart.md section 2, to an open Plan pull request; record on the pull request what SiDD did at each step, what failed, and how long each step took (SC-006)
