@@ -22,11 +22,16 @@ Sent by the agent to the step queue when a step ends, by any ending.
 ```json
 {
   "sessionId": "slack-T0123-C0456-1733170000-000100",
-  "actorId": "U0789",
+  "actorId": null,
+  "conversationType": "channel_thread",
   "stepId": "8f1c…",
   "replyTo": { "teamId": "T0123", "channel": "C0456", "threadTs": "1733170000.000100", "user": "U0789" }
 }
 ```
+
+`actorId` is null from Slack, which sends none: everyone in a thread shares one
+conversation. `conversationType` is as it was for the message that started the step.
+`threadTs` is null in a one-to-one direct message.
 
 It holds no text: not the step's name, its summary, nor anything a person wrote.
 
