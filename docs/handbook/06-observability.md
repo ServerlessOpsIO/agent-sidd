@@ -22,7 +22,12 @@ The agent writes one JSON record per request:
 | `documents` | How many documents were attached to the reply. |
 | `repository`, `repositoryFilesRead` | When a repository was read: its name, and how many files. No path. |
 | `publication`, `publicationRepository`, `publicationPullRequest` | When publishing to GitHub was tried: how it ended, the repository's name, and the pull request's number. No path and no title. |
+| `stepStarted`, `workspaceFilesRead` | In a spec-driven development session: the name of a step the request started, and how many files of the working copy were read. No path and no repository name. |
 | `errorType` | Exception class name, for `error` only. A stack trace follows in a separate log line. |
+
+When a step that ran in the background ends, the agent writes one more record, outside any
+request: `step`, its name; `stepState`, one of `done`, `failed` or `stopped`; and
+`stepSeconds`. It holds nothing the step read, wrote or said.
 
 Keep prompt and reply text out of the logs when you add fields: whatever reaches a log group
 may be forwarded to other systems. The same goes for people's names, what a tool was given

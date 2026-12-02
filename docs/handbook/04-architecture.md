@@ -5,7 +5,7 @@
 | Resource | Type | Purpose |
 | --- | --- | --- |
 | `AgentRuntime` | `AWS::BedrockAgentCore::Runtime` | Runs the agent's container image. HTTP protocol, public network mode, IAM authorization. |
-| `AgentExecutionRole` | `AWS::IAM::Role` | What the agent may do: write its logs, traces and metrics, pull its image and invoke its model. |
+| `AgentExecutionRole` | `AWS::IAM::Role` | What the agent may do: write its logs, traces and metrics, pull its image and invoke its model. Where there is a Slack receiving service, also send to the step queue. |
 | `AgentMemory` | `AWS::BedrockAgentCore::Memory` | Keeps each conversation's messages and its session record, so the agent can continue a session. |
 | `GitHubAppKeyStore` | `AWS::SecretsManager::Secret` | The private key of the agent's GitHub App, readable only by the agent. Exists only once publishing is set up. |
 
@@ -22,7 +22,9 @@ secrets exist. A branch stack does not.
 | `AnswerSlackMessageFunction` | `AWS::Serverless::Function` | Asks the agent and posts the reply in the thread. |
 | `SlackHeldBackQueue` | `AWS::SQS::Queue` (FIFO) | Messages the worker did not finish. |
 | `CleanUpSlackMessageFunction` | `AWS::Serverless::Function` | Posts the apology if one is owed and removes the eyes reaction. |
-| Three log groups | `AWS::Logs::LogGroup` | One per function, kept 30 days. The API's access log is kept 7. |
+| `StepNoticeQueue`, `StepNoticeDeadLetterQueue` | `AWS::SQS::Queue` | Notices from the agent that a step it ran in the background has ended. A notice holds identifiers and no text. |
+| `ReportStepFunction` | `AWS::Serverless::Function` | Takes a notice, asks the agent for its report in the same session, and posts it in the thread. |
+| Four log groups | `AWS::Logs::LogGroup` | One per function, kept 30 days. The API's access log is kept 7. |
 
 How a message travels through these is in [Slack messaging](09-slack-messaging.md).
 
@@ -30,8 +32,10 @@ The image repository is not in the template. The workflows create it in the CI/C
 `<owner>/<repository>` and apply `.github/workflows/ecr-policy.json`, which lets principals in
 the AWS organization pull from it.
 
-Sessions end after 5 idle minutes and live for at most 30 (`LifecycleConfiguration`). Raise
-both for agents that run long tasks.
+Sessions end after 15 idle minutes and live for at most 8 hours (`LifecycleConfiguration`),
+the service's defaults. A session holds a working copy of a repository on its own disk and
+may run a step of up to 15 minutes, during which it reports itself as busy. Nothing on that
+disk outlasts the session. See [Spec-driven development sessions](12-sdd-sessions.md#the-working-copy).
 
 ## Repository layout
 
@@ -57,23 +61,27 @@ src/common/common/    # Code the agent shares with the Slack functions. Copied i
 │   ├── summary.py    # The record as text for the model
 │   └── render.py     # The written document and the facilitator's notes
 ├── slack/, model/, util/  # What the Slack functions use, packaged with each
+├── workspace/        # A working copy of a repository: git, confined files and scripts,
+│                     # Spec Kit's skills, steps, where a feature stands, the catalog file
 ├── github/           # All of the agent's GitHub code
 │   ├── public.py     # Reads GitHub with no credential
 │   ├── reading.py    # The tools that read public repositories of one organisation
 │   ├── app.py        # Acts on GitHub as the agent's own app
-│   └── pulls.py      # The steps of opening a pull request
+│   ├── pulls.py      # The steps of opening a pull request
+│   └── issues.py     # Issues, pull requests by branch, and branches
 data/sessions/        # Fixed sessions to play against the deployed agent. You add them.
 src/handlers/         # The Lambda functions of the Slack receiving service
 ├── ReceiveSlackEvent/    # function.py and the requirements.txt packaged with it
 ├── AnswerSlackMessage/
-└── CleanUpSlackMessage/
+├── CleanUpSlackMessage/
+└── ReportStep/
 data/handlers/        # Sample events and schemas for the functions
 openapi.yaml          # The one route of the public address
 apps/slack/           # The Slack app's definition
 scripts/slack_app/    # The program that applies the definition to Slack
 Pipfile               # Dependencies: the agent's in [packages]; test tools and what the
                       # functions import in [dev-packages]
-apps/github/manifest.json  # The agent's GitHub App: its name and its three permissions
+apps/github/manifest.json  # The agent's GitHub App: its name and its four permissions
 scripts/github_app_setup.py  # Creates the app and stores its client ID and key
 Pipfile.lock          # Exact versions that CI and the image install
 .dockerignore         # Limits the Docker build context to the Pipfile and src/agent/
@@ -126,6 +134,8 @@ Request body:
 | `addressed` | boolean | no | Whether the message was put to the agent. `false` allows it to stay quiet during a session in a channel thread. |
 | `messageId` | string | no | The same on a second attempt at one message, so that what the message leads to is recorded once. |
 | `threadEndsAt` | string | no | For a channel thread: when it stops being answered, as an ISO 8601 time. The agent says it in the opening and warns when a day is left. |
+| `replyTo` | object | no | Where the caller would post a later report of a step. The agent does not read it: it is returned in the notice when a step ends. |
+| `event` | string | no | `step_finished` in place of a `prompt`, when a step that ran in the background has ended. The agent treats it as the system speaking: nobody joins the session for it. |
 
 Response body:
 

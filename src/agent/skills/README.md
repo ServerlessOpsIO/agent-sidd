@@ -1,7 +1,8 @@
 # Skills
 
-This agent starts with no skills. With none, it is a conversational agent that follows
-`../persona.md` and nothing else.
+This agent has one skill, `sdd`, which leads a spec-driven development session with GitHub
+Spec Kit. An agent with no skills is a conversational agent that follows `../persona.md`
+and nothing else.
 
 A skill makes the agent able to lead people through one kind of session, stage by stage,
 and give them a written document at the end. Add one as a folder here:

@@ -81,7 +81,10 @@ configured model does not accept makes requests fail until it is corrected.
 ## Environment variables
 
 The runtime passes these to the agent: `MODEL_ID`, `REASONING_EFFORT`, `MAX_PROMPT_CHARS`,
-`LOG_LEVEL`, `MEMORY_ID`, `GITHUB_ORG` and the two settings that keep content out of traces.
+`LOG_LEVEL`, `MEMORY_ID`, `GITHUB_ORG`, the two settings that keep content out of traces,
+and, where there is a Slack receiving service, `STEP_QUEUE_URL`, the queue the agent tells
+when a step it ran in the background has ended. `WORKSPACE_DIR` may be set to move the
+agent's working copies from `/tmp/workspace`.
 Add more under `EnvironmentVariables` in `template.yaml`.
 
 `MODEL_ID` is required. The agent has no fallback model and does not start without it.

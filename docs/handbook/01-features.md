@@ -11,8 +11,8 @@
   a requirement, a scope or an acceptance criterion of its own. Its name was set from the
   Backstage form.
 - Skills in `src/agent/skills/`, in the published Agent Skills format. A skill says what one
-  kind of session is about. The project starts with none: until one is added, the persona
-  is the agent's whole prompt.
+  kind of session is about. SiDD has one, `sdd`, which leads a spec-driven development
+  session with GitHub Spec Kit. See [Spec-driven development sessions](12-sdd-sessions.md).
 - A model on Amazon Bedrock, chosen by the `ModelId` deployment parameter. It is set to
   `us.openai.gpt-6.2-sol` in `cfn-parameters.json`.
 - A reasoning effort setting, `ReasoningEffort`, for how much the model reasons before it
@@ -26,8 +26,6 @@
 
 ## Guided sessions
 
-These apply once the agent has a skill.
-
 SiDD leads people through a session of one of its skills, stage by stage, and gives them
 a written document at the end. The participants do the work; the agent asks, explains and
 records. See [Guided sessions](10-guided-sessions.md).
@@ -40,7 +38,10 @@ records. See [Guided sessions](10-guided-sessions.md).
   can be counted.
 - What the model is told, and which tools it is offered, are rebuilt before every call to it.
 - Hints, at most one for each entry in each stage, and facilitator's notes that are posted
-  only when the session ends.
+  only when the session ends. A skill may turn both off, as `sdd` does.
+- A skill may group its stages into phases, and an optional part of the agent may check a
+  stage before it is entered. That is how the Plan phase of an SDD session waits for the
+  specification's pull request to be merged.
 - The written document and the notes are laid out by code from the record, as Markdown
   files. The model writes neither.
 - In a conversation with several people the agent may stay quiet when they talk among
@@ -57,6 +58,11 @@ records. See [Guided sessions](10-guided-sessions.md).
   never writes to a default branch and never merges, closes or deletes.
 - It writes nothing until a person agrees, and warns first when the repository is public.
 - Publishing is off until the app is created and installed. See [GitHub](11-github.md).
+- In an SDD session the agent works in its own clone of a repository the app is installed
+  on, public or private: it runs the repository's Spec Kit skills there, pushes branches
+  named `spec/…` and `plan/…`, opens an issue and pull requests, and comments on the issue.
+  It writes only inside the feature's spec directory, never overwrites another person's
+  commit, and still never merges. See [Spec-driven development sessions](12-sdd-sessions.md).
 
 ## Hosting
 
@@ -86,9 +92,10 @@ records. See [Guided sessions](10-guided-sessions.md).
 
 - A public address on API Gateway that accepts a request only when Slack's signature proves
   Slack sent it.
-- Three Lambda functions in `src/handlers/`: one receives and queues, one asks the agent and
-  posts the reply, one cleans up after a message that was not finished.
-- Two SQS queues. No database: which threads SiDD takes part in is read from Slack.
+- Four Lambda functions in `src/handlers/`: one receives and queues, one asks the agent and
+  posts the reply, one cleans up after a message that was not finished, and one posts the
+  report of a step that ran in the background.
+- Two SQS queues for messages, and one for notices that a step has ended. No database: which threads SiDD takes part in is read from Slack.
 - One Slack thread is one agent session, shared by everyone in the thread. A direct message
   is one continuous session, answered without threads. A thread's earlier messages are given
   to the agent the first time SiDD answers in it.
