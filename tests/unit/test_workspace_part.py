@@ -525,7 +525,9 @@ def test_the_specify_step_is_given_the_story_and_its_work_is_pushed(world):
     world.specified()
     assert "SPECIFY_FEATURE_DIRECTORY=specs/001-export-csv" in seen["instructions"]
     assert "As a user I can export a report as a CSV file." in seen["instructions"]
-    assert "DO NOT create, switch or name a branch" in seen["instructions"]
+    assert "DO NOT create or switch a branch" in seen["instructions"]
+    assert "Today's date is 2026-12-02." in seen["instructions"]
+    assert "write `feature/001-export-csv`" in seen["instructions"]
     assert "speckit-specify" in seen["instructions"] and "## Outline" in seen["instructions"], "the repository's own skill is what is run"
     assert "FR-001" in world.on_origin("spec/001-export-csv", "specs/001-export-csv/spec.md")
     last = world.held["lastStep"]

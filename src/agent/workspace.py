@@ -158,7 +158,9 @@ STEP_FRAME = """You are running one step of GitHub Spec Kit, by yourself, in a w
 repository. The skill to follow is below the line. Nobody is there to answer you while you work.
 
 How to work:
-- You are on the branch `{branch}`. DO NOT create, switch or name a branch, whatever the skill says.
+- You are on the branch `{branch}`. DO NOT create or switch a branch, whatever the skill says.
+- Today's date is {today}. Where a document records the feature's branch, write `{recorded}`: \
+the branch the feature would be implemented on.
 - The feature's directory is `{directory}`. Write only inside it. Read anywhere.
 - Where the skill tells you to run a script, use the run_script tool. No other command can be run.
 - Where the skill tells you to ask the user something, DO NOT ask. Take the documented default \
@@ -1257,7 +1259,9 @@ class Workspace:
             extra = SCAN_ONLY
         elif name == "analyze":
             extra = FINDINGS_AS_DATA
-        instructions = STEP_FRAME.format(branch=branch, directory=directory, extra=extra) \
+        recorded = f"{feature.get('issueType') or 'feature'}/{feature['directory']}"
+        instructions = STEP_FRAME.format(branch=branch, directory=directory, extra=extra,
+                                         today=self.turn.today or "not known", recorded=recorded) \
             + speckit.with_arguments(speckit.skill_instructions(text), arguments)
         access = files.Files(root, writable=(directory, ".specify/feature.json"))
         access.write(".specify/feature.json", json.dumps({"feature_directory": directory}, indent=2) + "\n")
