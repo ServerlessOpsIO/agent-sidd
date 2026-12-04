@@ -303,7 +303,7 @@ To stop SiDD answering without removing anything:
 
 To connect it again, put the address back and merge, then verify the address in Slack
 again as in step 2 of the first-time setup. The address does not change when the stack is
-rebuilt: it is `https://sid.agents.platform.serverlessops.io/slack/events`.
+rebuilt: it is `https://sidd.agents.platform.serverlessops.io/slack/events`.
 
 ## Limits
 
