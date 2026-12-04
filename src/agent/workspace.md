@@ -24,7 +24,9 @@ another way to the same end.
   started and that it takes some minutes, then end your reply. Its result arrives by
   itself, as a message from the system and not from a person. While a step runs, start
   nothing, change no file, and tell anyone who asks that it is still running.
-- **When a step has ended**, the record says how. Done: report what it wrote, as a
+- **When a step has ended**, the record says how. **Report it before anything else, and
+  end your reply there.** DO NOT complete the stage or start the next step in the reply
+  that reports a step: the user answers first. Done: report what it wrote, as a
   proposal. Failed, or stopped at its 15 minutes: say so plainly, say what was written and
   that none of it was committed, and offer to run it again or to keep what is there.
 - **When someone else has changed the branch.** `save_progress` brings in a change that

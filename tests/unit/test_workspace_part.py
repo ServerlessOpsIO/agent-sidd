@@ -193,6 +193,11 @@ class World:
         )
         return self.part
 
+    def reported(self):
+        """Two messages on: the one that reports a step's end, and the user's answer to it."""
+        self.message()
+        self.message(text="Thanks, carry on.")
+
     @property
     def session(self):
         return rec.load(self.state, SKILLS)
@@ -238,7 +243,7 @@ class World:
         self.confirmed()
         assert "has begun on the branch spec/001-export-csv" in self.part.begin_phase("spec")
         assert "has started" in self.part.start_step("specify")
-        self.message()
+        self.reported()
 
     def spec_pull_open(self):
         self.specified()
@@ -672,7 +677,7 @@ def test_the_plan_s_pull_request_waits_for_every_checklist_item(world):
     world.message()
     world.turn.go_to_stage("checklist")
     world.part.start_step("checklist", "the feature")
-    world.message()
+    world.reported()
     world.turn.go_to_stage("review")
     assert "Checked CHK001, approved by Ana Souza. Left unchecked in session.md: 1." == \
         world.part.check_item("session.md", "CHK001")
@@ -991,7 +996,7 @@ def test_the_stages_that_are_controls_cannot_be_skipped(world):
     world.turn.complete_stage()
     world.part.begin_phase("spec")
     world.part.start_step("specify")
-    world.message()
+    world.reported()
     world.turn.complete_stage()
     assert world.turn.request_change("skip_stage").startswith("Skipped."), "clarify may be skipped"
     assert world.session["stage"] == "spec-pr"
@@ -1030,3 +1035,49 @@ def test_a_caller_that_gave_nowhere_to_reply_is_sent_no_notice(world):
     world.part.begin_phase("spec")
     world.part.start_step("specify")
     assert world.steps.last.reply_to is None
+
+
+# --- a step's end is reported before anything goes on --------------------------
+
+
+def test_the_reply_that_first_sees_a_step_s_end_reports_it_and_goes_no_further(world):
+    """Found in rehearsal: the model went straight from one step into the next."""
+    world.confirmed()
+    world.part.begin_phase("spec")
+    world.part.start_step("specify")
+    world.message(text="Has it finished?")
+    assert world.held["lastStep"]["seenOnTurn"] == world.session["turn"]
+    said = world.turn.complete_stage()
+    assert said.startswith("Not done.") and "has only just ended. Report it" in said
+    assert world.session["stage"] == "specify"
+    world.message(text="Thanks, carry on.")
+    assert "clarification stage" in world.turn.complete_stage()
+
+
+def test_a_second_step_is_not_started_in_the_reply_that_reports_the_first(world):
+    world.planning()
+
+    def planner(instructions, access, root, step):
+        access.write("specs/001-export-csv/plan.md", "# Plan\n")
+        return "Wrote the plan."
+
+    world.run_skill = planner
+    world.message()
+    world.part.start_step("plan")
+    world.message(text="Done yet?")
+    world.session   # the record now holds the step's end
+    assert "has only just ended" in world.turn.complete_stage()
+    world.message(text="Good, go on.")
+    world.turn.complete_stage()
+    assert "has started" in world.part.start_step("checklist", "the feature")
+
+
+def test_the_issue_is_referred_to_once_in_a_pull_request(world):
+    world.specified()
+    world.message()
+    world.part.open_issue()
+    world.part.save_progress("add the catalog file")
+    world.turn.complete_stage()
+    world.turn.complete_stage()
+    world.part.open_pull_request("The specification.\n\nRefs #1")
+    assert world.github.pulls["spec/001-export-csv"][0]["body"].count("Refs #1") == 1

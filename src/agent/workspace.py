@@ -462,6 +462,21 @@ class Workspace:
         if self.steps.running() is not None:
             raise Refused(STEP_RUNNING)
 
+    def _reported(self, session):
+        """Refuse to go on in the reply that first sees a step's end: that reply reports it.
+
+        Found in rehearsal: given a step's result and the next stage's tools in
+        one reply, the model went straight on to the next step and the user was
+        never told what the last one wrote.
+        """
+        last = held(session).get("lastStep") or {}
+        if last.get("seenOnTurn") == session["turn"]:
+            raise Refused(
+                f"The {last.get('name')} step has only just ended. Report it to the user in this "
+                "reply: what it wrote, that it is a proposal, and anything it chose that was not "
+                "asked for. Then end your reply. Go on to the next stage when the user answers."
+            )
+
     def _author(self, repo):
         repo.connect()
         name = repo.bot or "agent[bot]"
@@ -797,6 +812,7 @@ class Workspace:
         """Refuse a stage that may not be entered yet. Called by the session's own tools."""
         if not session.schema.phases or stage == session.schema.stage_names[0]:
             return
+        self._reported(session)
         ws = held(session)
         feature = ws.get("feature") or {}
         if not ws.get("repository"):
@@ -1046,9 +1062,11 @@ class Workspace:
         skipped = self._skipped(session, phase)
         if skipped:
             body.append("**Skipped at the user's request**: " + ", ".join(skipped) + ".")
-        if feature.get("issue"):
-            body.append(f"Refs #{feature['issue']}")
-        made = issues.open_pull(repo, ws["branch"], ws["main"], title, "\n\n".join(body))
+        refs = f"Refs #{feature['issue']}" if feature.get("issue") else ""
+        if refs and refs not in body[0]:
+            body.append(refs)
+        made = issues.open_pull(repo, ws["branch"], ws["main"], title, "\n\n".join(
+            dict.fromkeys(part for part in body if part)))
         return (f"Opened pull request #{made['number']}, titled \"{title}\": {made['url']} "
                 "Now comment on the issue.")
 
@@ -1186,6 +1204,8 @@ class Workspace:
         step.absorbed = True
         ws = held(session)
         ws["lastStep"] = step.about()
+        # The message on which a step's end is first seen is for reporting it.
+        ws["lastStep"]["seenOnTurn"] = session["turn"]
         if step.state == steps.DONE:
             if step.pushed:
                 ws.pop("unsaved", None)
@@ -1233,6 +1253,7 @@ class Workspace:
         """
         ws, copy = self._writable(session)
         feature = self._feature(ws)
+        self._reported(session)
         if STEP_OF_STAGE.get(session["stage"]) != name:
             raise Refused(f"The {name} step is not the current stage's. The current stage is "
                           f"{session['stage']}.")
