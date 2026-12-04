@@ -934,9 +934,15 @@ def test_a_feature_is_picked_up_in_another_conversation_from_the_repository(worl
     said = later.part.open_repository("shop", "001-export-csv")
     assert "ready to plan" in said and "Issue: #1." in said and "#2, merged" in said
     assert "The stage that comes next is plan." in said
-    assert later.held["feature"] == {"directory": "001-export-csv", "shortName": "export-csv", "issue": 1}
+    assert later.held["feature"] == {"directory": "001-export-csv", "shortName": "export-csv", "issue": 1,
+                                     "title": "Export a report", "issueType": "feature"}
     assert "plan stage" in later.turn.go_to_stage("plan")
     assert "plan/001-export-csv" in later.part.begin_phase("plan")
+    # Found in rehearsal: picked up in another conversation, the plan's pull request lost its title.
+    later.part.write_file("specs/001-export-csv/plan.md", "# Plan\n")
+    later.part.save_progress("add the plan")
+    later.turn.go_to_stage("plan-pr")
+    assert "plan: Export a report (001)" in later.part.open_pull_request("The plan.")
 
 
 def test_features_in_a_repository_are_listed_with_where_each_stands(world):

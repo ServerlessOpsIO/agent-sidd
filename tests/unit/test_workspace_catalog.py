@@ -246,3 +246,11 @@ def test_set_issue_refuses_what_is_not_an_issue_number(issue):
 def test_set_issue_refuses_text_it_cannot_use(text):
     with pytest.raises(ValueError):
         catalog.set_issue(text, 7)
+
+
+def test_what_a_catalog_file_says_of_its_feature():
+    text = catalog.catalog_file("Org/shop", "011-us-profile", "Use a US profile", "As a developer...",
+                                "bug", issue=33)
+    assert catalog.about(text) == {"title": "Use a US profile", "type": "bug"}
+    assert catalog.about("not: [yaml") == {"title": None, "type": None}
+    assert catalog.about("") == {"title": None, "type": None}

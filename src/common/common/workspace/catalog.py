@@ -89,6 +89,24 @@ def issue_of(text):
     return int(value) if value.isascii() and value.isdigit() else None
 
 
+def about(text):
+    """What a catalog file says of its feature: {"title", "type"}, each None when it is not there.
+
+    The title is given without the number it is filed under, so "011 - Use a
+    US profile" is "Use a US profile". For a session that picks a feature up
+    from the repository and so was never told either.
+    """
+    entity = _load(text)
+    if entity is None:
+        return {"title": None, "type": None}
+    title = _one_line(entity["metadata"].get("title") or "")
+    number, dash, rest = title.partition(" - ")
+    if dash and number.strip().isdigit():
+        title = rest.strip()
+    kind = str(entity["metadata"]["annotations"].get("serverlessops.io/spec-type", "")).strip()
+    return {"title": title or None, "type": kind if kind in SPEC_TYPES else None}
+
+
 def _one_line(words):
     return " ".join(str(words).split())
 

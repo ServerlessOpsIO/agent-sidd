@@ -199,11 +199,11 @@ Conventional Commits.
 ## Phase 10: Checking and delivery
 
 - [X] T069 Push `feature/002-sdd-session-skill`; the owner approves the `Branches` deployment; confirm its tests pass and the stack `agent-sidd-feature-002-sdd-session-skill` is deployed
-- [ ] T070 The owner adds `issues: write` to SiDD's GitHub App on GitHub and accepts it for the organisation, with any further permission T014 found is needed
-- [ ] T071 The owner makes the rehearsal repository with Spec Kit set up and the App installed
-- [ ] T072 Run the rehearsal, quickstart.md section 2, to an open Plan pull request; record on the pull request what SiDD did at each step, what failed, and how long each step took (SC-006)
-- [ ] T073 Fix what the rehearsal found, and run it again from the step that failed
-- [ ] T074 Open the pull request and comment on issue #7; state that the acceptance test in Slack is run after the merge
+- [X] T070 The owner adds `issues: write` to SiDD's GitHub App on GitHub and accepts it for the organisation, with any further permission T014 found is needed
+- [X] T071 The owner makes the rehearsal repository with Spec Kit set up and the App installed
+- [X] T072 Run the rehearsal, quickstart.md section 2, to an open Plan pull request; record on the pull request what SiDD did at each step, what failed, and how long each step took (SC-006)
+- [X] T073 Fix what the rehearsal found, and run it again from the step that failed
+- [X] T074 Open the pull request and comment on issue #7; state that the acceptance test in Slack is run after the merge
 - [ ] T075 After the merge and the `Main` deployment, the owner runs quickstart.md section 3 on a real repository, in two threads, to a merged Plan pull request; record the checks on issue #7 (SC-001 to SC-005). Run by a person.
 - [ ] T076 After the merge, delete the branch's stack and the rehearsal repository's leftovers
 
@@ -280,6 +280,23 @@ One pull request, in commits that can each be reviewed:
 ### Parallel Team Strategy
 
 Not planned: one agent does the work. US5 and US6 are the parts that could be given away.
+
+## Rehearsal record
+
+Run on 2026-12-02 to 2026-12-04 against the branch's agent, with `InvokeAgentRuntime` in
+place of `scripts/invoke.py`.
+
+- **Repository**: `agent-strider`, by the owner's choice, in place of a repository made for
+  the purpose (T071). The feature was a real one: move the agent to Claude Sonnet 5.5
+  through a US inference profile. The owner allowed the specification's pull request to be
+  merged for the rehearsal.
+- **Reached**: an open Plan pull request, `agent-strider` #35, with every checklist item
+  checked (SC-006).
+- **Found and fixed** (T073): a user asked to confirm the story without end; a
+  specification's header with no branch and no date; a step's end not reported before the
+  next step began; a pull request referring to its issue twice; and a feature picked up in
+  another conversation losing its title.
+- **Settled**: `issues: write` is enough for the App to set an issue's type.
 
 ## Notes
 

@@ -525,8 +525,8 @@ class Workspace:
             if feature not in known:
                 raise Refused(f"There is no feature called {feature} in {name}. Features there: "
                               + (", ".join(known) or "none") + ".")
-            standing = self._standing(copy, repo, ws, feature)
-            self._take_up(ws, copy, standing)
+            standing, known_of = self._standing(copy, repo, ws, feature)
+            self._take_up(ws, copy, standing, known_of)
             said.append(standing.said())
             said.append(self._next_said(standing))
         elif known:
@@ -570,13 +570,20 @@ class Workspace:
             name=name, stands=stands, documents=documents,
             issue=catalog.issue_of(copy.show(ref, f"{directory}/catalog-info.yaml") or ""),
             spec_pull=chosen[status.SPEC], plan_pull=chosen[status.PLAN], unchecked=left,
-        )
+        ), catalog.about(copy.show(ref, f"{directory}/catalog-info.yaml") or "")
 
-    def _take_up(self, ws, copy, standing):
+    def _take_up(self, ws, copy, standing, known_of=None):
         """Make a feature read from the repository the session's feature, on its branch in use."""
         feature = ws.get("feature") or {}
         if feature.get("directory") != standing.name:
             feature = {"directory": standing.name, "shortName": standing.name.split("-", 1)[-1]}
+        # Its title and type were confirmed in the session that began it. A
+        # session that picks it up reads them from the specification's catalog file.
+        known_of = known_of or {}
+        if known_of.get("title") and not feature.get("title"):
+            feature["title"] = known_of["title"]
+        if known_of.get("type") and not feature.get("issueType"):
+            feature["issueType"] = known_of["type"]
         if standing.issue:
             feature["issue"] = standing.issue
         ws["feature"] = feature
@@ -614,11 +621,11 @@ class Workspace:
         if not feature:
             if not known:
                 return "The repository has no features yet."
-            return " ".join(self._standing(copy, repo, ws, name).said() for name in known[-10:])
+            return " ".join(self._standing(copy, repo, ws, name)[0].said() for name in known[-10:])
         if feature not in known:
             raise Refused(f"There is no feature called {feature}. Features there: "
                           + (", ".join(known) or "none") + ".")
-        standing = self._standing(copy, repo, ws, feature)
+        standing, _ = self._standing(copy, repo, ws, feature)
         return f"{standing.said()} {self._next_said(standing)}"
 
     # --- reading --------------------------------------------------------------
