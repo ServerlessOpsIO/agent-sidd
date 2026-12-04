@@ -27,7 +27,8 @@ from bedrock_agentcore.memory.integrations.strands.session_manager import (
 )
 from starlette.responses import JSONResponse
 from strands import Agent
-from strands.hooks import BeforeModelCallEvent
+from strands import tool as as_tool
+from strands.hooks import BeforeModelCallEvent, BeforeToolCallEvent
 from strands.models import BedrockModel
 from strands.tools.executors import SequentialToolExecutor
 
@@ -81,7 +82,10 @@ OWN_TOOLS = {}
 #   tool_calls       optionally, how many tool calls it counted itself
 #
 # It may also add to turn.after_finish (see common/session/tools.py).
-OPTIONAL_PARTS = ("repositories", "publishing")
+#   stage_section(record)  optionally, a section of the prompt for the current stage
+#
+# A part may also add to turn.before_stage (see common/session/tools.py).
+OPTIONAL_PARTS = ("repositories", "publishing", "workspace")
 
 
 def _optional_parts():
@@ -96,6 +100,18 @@ def _optional_parts():
 
 
 EXTENSIONS = _optional_parts()
+
+# What the caller sends in place of a person's message when a step that ran in
+# the background has ended (see docs/handbook/04-architecture.md).
+STEP_FINISHED = "step_finished"
+STEP_FINISHED_TEXT = (
+    "The step that was running has ended. Report it to the user now, as the session record "
+    "describes it. If the record shows no step that has ended, its report was lost with the "
+    "working copy: read where the feature stands, and say what is on the branch."
+)
+# Where a step's end is announced, so that the caller can ask for the report and
+# post it. Absent where there is no caller that could, such as a branch's stack.
+STEP_QUEUE_URL = os.environ.get("STEP_QUEUE_URL")
 
 UNKNOWN_SPEAKER = "Someone"
 NAME_CHARS = 80
@@ -127,6 +143,119 @@ def get_model():
             options["additional_request_fields"] = {"reasoning": {"effort": REASONING_EFFORT}}
         _model = BedrockModel(**options)
     return _model
+
+
+def run_skill(instructions, access, root, step):
+    """Run one skill kept in a repository, with the agent's model, and return its report.
+
+    The skill is given as the model's instructions. The model may read anywhere
+    in the working copy, write where `access` allows, and run the scripts
+    common.workspace.scripts allows. It has no other tool. Between each call to
+    the model and each tool, the step is asked whether its time is up.
+    """
+    from common.workspace import scripts
+
+    def list_files(pattern: str = "**/*") -> str:
+        """List the files of the repository that match a pattern such as specs/**/*.md."""
+        paths, cut = access.list(pattern or "**/*")
+        return "\n".join(paths) + ("\n(cut short)" if cut else "") if paths else "No file matches."
+
+    def search_files(text: str, pattern: str = "**/*") -> str:
+        """Find the lines of the repository's files that contain some text."""
+        found, cut = access.search(text, pattern or "**/*")
+        return "\n".join(f"{path}:{number}: {line}" for path, number, line in found) or "Nothing found."
+
+    def read_file(path: str) -> str:
+        """Read one file of the repository."""
+        content, cut = access.read(path)
+        return content + ("\n(cut short)" if cut else "")
+
+    def write_file(path: str, content: str) -> str:
+        """Write a file inside the feature's directory, replacing it if it is there."""
+        access.write(path, content)
+        return "Written."
+
+    def edit_file(path: str, old: str, new: str) -> str:
+        """Replace one passage of a file inside the feature's directory. The passage must occur once."""
+        access.edit(path, old, new)
+        return "Changed."
+
+    def run_script(script: str, arguments: list = None) -> str:
+        """Run one of Spec Kit's scripts, such as .specify/scripts/bash/setup-plan.sh, with arguments."""
+        result = scripts.run_script(root, script, tuple(arguments or ()))
+        ended = "timed out" if result.timed_out else f"exit code {result.exit_code}"
+        return f"({ended})\n{result.output}"
+
+    def answering(function):
+        """Make a tool answer with the reason when it is refused, so the model can go on."""
+        import functools
+
+        @functools.wraps(function)
+        def wrapper(*args, **kwargs):
+            step.check()
+            try:
+                return function(*args, **kwargs)
+            except Exception as error:
+                if type(error).__name__ == "Refused":
+                    return f"Not done. {error}"
+                raise
+        return wrapper
+
+    tools = [as_tool(answering(function)) for function in
+             (list_files, search_files, read_file, write_file, edit_file, run_script)]
+    worker = Agent(model=get_model(), system_prompt=instructions, tools=tools,
+                   callback_handler=None, tool_executor=SequentialToolExecutor())
+    worker.hooks.add_callback(BeforeModelCallEvent, lambda event: step.check())
+    worker.hooks.add_callback(BeforeToolCallEvent, lambda event: step.check())
+    try:
+        return str(worker("Run the step now, to its end.")).strip()
+    except Exception as error:
+        # The framework wraps what a hook or a tool raises. A step whose time is
+        # up is stopped, whatever it was wrapped in.
+        cause = error
+        while cause is not None:
+            if type(cause).__name__ == "Stopped":
+                from common.workspace import steps
+                raise steps.Stopped() from None
+            cause = cause.__cause__ or cause.__context__
+        raise
+
+
+def _wire_steps():
+    """Give the workspace, where the project has one, what it needs to run steps.
+
+    A step runs after the reply that started it. While it runs the session is
+    reported as busy, so that it is not ended for being idle. When it ends, the
+    caller is told where there is one to tell.
+    """
+    workspace = next((part for part in EXTENSIONS if part.__name__ == "workspace"), None)
+    if workspace is None:
+        return
+    from common.workspace import steps
+
+    workspace.RUN_SKILL = run_skill
+    tasks = {}
+
+    def started(step):
+        tasks[step.id] = app.add_async_task(f"step-{step.name}")
+
+    def ended(step):
+        if step.id in tasks:
+            app.complete_async_task(tasks.pop(step.id))
+        if STEP_QUEUE_URL and step.reply_to:
+            import boto3
+
+            notice = dict(step.reply_to)
+            notice["stepId"] = step.id
+            boto3.client("sqs").send_message(QueueUrl=STEP_QUEUE_URL, MessageBody=json.dumps(notice))
+        logger.info(json.dumps({"step": step.name, "stepState": step.state,
+                                "stepSeconds": step.seconds()}))
+
+    steps.STEPS.on_start.append(started)
+    steps.STEPS.on_end.append(ended)
+
+
+_wire_steps()
 
 
 def build_agent(session_id, actor_id):
@@ -240,13 +369,17 @@ def _answer(agent, payload, prompt, log, now):
     if conversation_type != CHANNEL_THREAD:
         ends_text, ends_at = None, None
 
+    # A step's end is the system speaking, not a person: nobody joins the session for it.
+    from_system = payload.get("event") == STEP_FINISHED
+
     state = agent.state
     rec.begin_message(state, message_id)
     session = rec.load(state, loader.SKILLS)
     warn_end = False
     if session:
         session.next_turn()
-        session.add_person(speaker)
+        if not from_system:
+            session.add_person(speaker)
         left = (ends_at - now).total_seconds() if ends_at else None
         if (session.in_progress and left is not None and 0 < left < END_WARNING_SECONDS
                 and not session["endWarned"]):
@@ -259,6 +392,12 @@ def _answer(agent, payload, prompt, log, now):
 
     turn = Turn(state, speaker, loader.SKILLS, conversation_type, ends_text,
                 today=now.date().isoformat(), agent_name=prompts.AGENT_NAME)
+    # Where a later report of a step should be posted, kept only for the caller's
+    # use: the agent does not read it.
+    reply_to = payload.get("replyTo")
+    turn.reply_to = reply_to if isinstance(reply_to, dict) else None
+    turn.session_id = log.get("sessionId")
+    turn.actor_id = payload.get("actorId") if isinstance(payload.get("actorId"), str) else None
 
     def person_texts():
         """What people have written: this message, and theirs among those still in view."""
@@ -286,7 +425,10 @@ def _answer(agent, payload, prompt, log, now):
     agent.hooks.add_callback(BeforeModelCallEvent, before_model_call)
     normalise(agent.messages)
 
-    result = agent(prompts.user_message(prompt, speaker, quiet_allowed))
+    if from_system:
+        result = agent(prompts.system_message(prompt))
+    else:
+        result = agent(prompts.user_message(prompt, speaker, quiet_allowed))
     text = str(result).strip()
     if prompts.is_quiet(text) and not quiet_allowed:
         result = agent(prompts.REPLY_REQUIRED_NUDGE)
@@ -325,6 +467,8 @@ def invoke(payload, context):
     payload = payload if isinstance(payload, dict) else {}
     prompt = payload.get("prompt")
     prompt = prompt.strip() if isinstance(prompt, str) else ""
+    if payload.get("event") == STEP_FINISHED:
+        prompt = STEP_FINISHED_TEXT
     actor_id = payload.get("actorId")
     actor_id = actor_id if isinstance(actor_id, str) and actor_id else DEFAULT_ACTOR_ID
 

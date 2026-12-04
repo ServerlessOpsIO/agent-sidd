@@ -814,6 +814,38 @@ def test_a_direct_message_is_a_direct_message_with_no_end(mock_fn, mock_event, m
     assert agent.asked[0]['thread_ends_at'] is None
 
 
+### Where a step is reported (spec 002)
+def test_the_agent_is_told_where_a_later_report_goes_in_a_channel_thread(mock_fn, mock_event, mock_context, agent):
+    event = mention(mock_event)
+    data = queued(event)
+
+    mock_fn.handler(event, mock_context)
+
+    # A reply to a mention starts a thread under it, and the report goes there too.
+    assert agent.asked[0]['reply_to'] == {
+        'teamId': data['teamId'], 'channel': data['channel'], 'threadTs': data['ts'], 'user': data['user'],
+    }
+
+
+def test_a_reply_in_a_thread_is_reported_in_that_thread(mock_fn, mock_event, mock_context, agent):
+    event = thread_reply(mock_event)
+    mock_fn.handler(event, mock_context)
+    assert agent.asked[0]['reply_to']['threadTs'] == queued(event)['threadTs']
+
+
+def test_in_a_direct_message_a_later_report_goes_outside_any_thread(mock_fn, mock_event, mock_context, agent):
+    mock_fn.handler(direct_message(mock_event), mock_context)
+    assert agent.asked[0]['reply_to'] == {
+        'teamId': 'T0123ABCD', 'channel': 'D0123ABCDEF', 'threadTs': None, 'user': 'U0123ABCD',
+    }
+
+
+def test_both_attempts_say_the_same_place_to_report(mock_fn, mock_event, mock_context, agent):
+    agent.replies = [AgentFailed('status 500'), AgentReply('answer', REPLY, 'r-2')]
+    mock_fn.handler(mention(mock_event), mock_context)
+    assert agent.asked[0]['reply_to'] == agent.asked[1]['reply_to']
+
+
 def test_both_attempts_carry_the_same_message_id(mock_fn, mock_event, mock_context, agent):
     agent.replies = [AgentFailed('status 500'), AgentReply('answer', REPLY, 'r-2')]
     mock_fn.handler(mention(mock_event), mock_context)

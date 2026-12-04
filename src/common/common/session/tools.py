@@ -39,6 +39,8 @@ SESSION_TOOLS = (
     "complete_stage", "go_to_stage", "request_change", "resolve_change", "add_open_question",
     "give_hint", "hint_taken_up", "add_note", "write_document", "remove_item",
 )
+# Offered only in a session of a skill that keeps facilitator's notes.
+NOTES_TOOLS = ("give_hint", "hint_taken_up", "add_note")
 READING_TOOLS = ("list_repository_files", "read_repository_file")
 REPOSITORY_TOOLS = READING_TOOLS + ("hold_finding",)
 # What stays on offer once a session has ended, besides the tools for its entries.
@@ -76,7 +78,8 @@ def tools_for(record):
     if record.in_progress:
         stage = schema.stage(record["stage"])
         filled = tuple(update_tool(kind) for kind in stage.fills if kind not in stage.records)
-        return SESSION_TOOLS + REPOSITORY_TOOLS + _entry_tools(stage.records) + filled
+        session = tuple(name for name in SESSION_TOOLS if schema.notes or name not in NOTES_TOOLS)
+        return session + REPOSITORY_TOOLS + _entry_tools(stage.records) + filled
     return (START,) + REPOSITORY_TOOLS + _entry_tools(schema.kinds) + AFTER_THE_END
 
 
@@ -139,6 +142,22 @@ class Turn:
         # finished, and returns a sentence for the model that is added to the
         # tool's answer.
         self.after_finish = []
+        # Checks an optional part makes before a stage is entered, by any
+        # route. Each is given the record and the stage's name, and raises
+        # Refused, with a sentence for the model, when the stage may not be
+        # entered. The record is then left as it was.
+        self.before_stage = []
+        # Checks an optional part makes before a stage is skipped. Each is given
+        # the record and the name of the stage that would be skipped, and raises
+        # Refused when it may not be.
+        self.before_skip = []
+
+    def _may_enter(self, session, stage):
+        """Raise Refused when an optional part does not allow a stage to be entered."""
+        if stage is None:
+            return
+        for check in self.before_stage:
+            check(session, stage)
 
     # --- documents ------------------------------------------------------------
 
@@ -153,7 +172,7 @@ class Turn:
         repositories = rec.load_repositories(self.state)
         self._attach(session, render.DOCUMENT, render.written_document(
             session, repositories, self.today, self.agent_name))
-        if notes:
+        if notes and session.schema.notes:
             self._attach(session, render.NOTES, render.facilitator_notes(session, self.agent_name))
 
     # --- starting -------------------------------------------------------------
@@ -203,8 +222,10 @@ class Turn:
         points = [
             f"the {len(titles)} stages: {', '.join(titles)}",
             "the participants do the work and you facilitate: you ask, explain and record",
-            "you keep notes on what was missed, posted with the document when the session ends",
         ]
+        if schema.notes:
+            points.append(
+                "you keep notes on what was missed, posted with the document when the session ends")
         points += list(schema.opening)
         if self.conversation_type == CHANNEL_THREAD:
             points += [
@@ -245,6 +266,7 @@ class Turn:
     @_changes
     def complete_stage(self, session) -> str:
         """Mark the current stage complete and enter the next. Use when the participants have nothing more to add to it."""
+        self._may_enter(session, session.schema.next_stage(session["stage"]))
         done = session.complete_stage()
         parts = [f"The {session.schema.stage_title(done['left']).lower()} stage is complete."]
         if done["lacking"]:
@@ -268,6 +290,8 @@ class Turn:
         Args:
             stage: The name of the stage, as it appears in the session record.
         """
+        if stage in session.schema.stage_names:
+            self._may_enter(session, stage)
         session.go_to_stage(stage)
         return f"Now in the {session.schema.stage_title(stage).lower()} stage. Say so."
 
@@ -288,6 +312,10 @@ class Turn:
         Args:
             action: One of skip_stage, finish, abandon.
         """
+        if action == "skip_stage" and session.in_progress:
+            for check in self.before_skip:
+                check(session, session["stage"])
+            self._may_enter(session, session.schema.next_stage(session["stage"]))
         if session.request_change(action) == "applied":
             return self._skipped(session)
         if action == "skip_stage":
@@ -295,8 +323,9 @@ class Turn:
                 "Pending. Tell the participants the stage is about to be skipped. On the next "
                 "message call resolve_change, confirmed true unless that message objects."
             )
+        posted = "the document and your notes are" if session.schema.notes else "the document is"
         return (
-            "Pending. Tell the participants that the document and your notes are about to "
+            f"Pending. Tell the participants that {posted} about to "
             "be posted and that changes made afterwards will be marked. On the next message "
             "call resolve_change, confirmed true unless that message objects."
         )
@@ -309,6 +338,10 @@ class Turn:
         Args:
             confirmed: True when the message does not object. False when it objects, asks to wait or questions it.
         """
+        waiting = session["pending"]
+        if (confirmed and waiting and waiting["action"] == "skip_stage"
+                and waiting["stage"] == session["stage"]):
+            self._may_enter(session, session.schema.next_stage(session["stage"]))
         action = session.resolve_change(confirmed)
         if action is None:
             return "Dropped. Carry on with the session. If they ask again later, announce it afresh."
@@ -316,12 +349,19 @@ class Turn:
             return self._skipped(session)
         self._attach_documents(session, notes=True)
         word = "finished" if action == "finish" else "abandoned"
-        said = (
-            f"The session is {word}. The document and the facilitator's notes are attached "
-            "to this reply as files. Say so in a sentence or two. Do not write them out."
-        )
+        if session.schema.notes:
+            said = (
+                f"The session is {word}. The document and the facilitator's notes are attached "
+                "to this reply as files. Say so in a sentence or two. Do not write them out."
+            )
+        else:
+            said = (
+                f"The session is {word}. The document is attached to this reply as a file. "
+                "Say so in a sentence or two. Do not write it out."
+            )
         if action == "finish":
-            said = " ".join([said] + [more(session) for more in self.after_finish])
+            said = " ".join(part for part in [said] + [more(session) for more in self.after_finish]
+                            if part)
         return said
 
     @_answers
@@ -329,9 +369,11 @@ class Turn:
     def write_document(self, session) -> str:
         """Attach the written document to this reply as a file. Use when asked for the document."""
         self._attach_documents(session, notes=session.ended)
-        if session.ended:
+        if session.ended and session.schema.notes:
             return ("The document and the facilitator's notes are attached as files. "
                     "Say so. Do not write them out.")
+        if session.ended:
+            return "The document is attached as a file. Say so. Do not write it out."
         return ("The document as it stands is attached as a file, with unfinished stages "
                 "marked. Say so. Do not write it out.")
 

@@ -1,0 +1,207 @@
+# What a spec-driven development session is made of. The format is described in
+# docs/handbook/10-guided-sessions.md. The stages are the steps of two phases of
+# GitHub Spec Kit's process; the gate between the phases is kept by the
+# workspace (src/agent/workspace.py), not by anything written here.
+subject: feature
+document:
+  title: User story
+  filename: user-story
+  method: >-
+    The user story was worked out in conversation. The scope and the acceptance criteria
+    were stated by the participants.
+# No facilitator's notes and no limit on hints: what is raised is said in the conversation.
+notes: false
+# The session's document is the user story. It goes into an issue, not a pull request.
+publish: false
+opening:
+  - "the two phases, Spec and Plan, each ending in a pull request that they review and merge"
+  - "the Plan phase starts only once the Spec pull request is merged"
+  - "what Spec Kit writes is a proposal for them to confirm, through clarification and the pull request"
+stages:
+  - name: story
+    title: User story
+    phase: spec
+    records: [sentence, problem, solution, scope, dependency, criterion, decision]
+  - name: specify
+    title: Specification
+    phase: spec
+    records: [decision]
+  - name: clarify
+    title: Clarification
+    phase: spec
+    follows: clarify
+    records: [decision, question]
+  - name: spec-pr
+    title: Specification pull request
+    phase: spec
+    records: [decision]
+  - name: plan
+    title: Plan
+    phase: plan
+    records: [decision]
+  - name: checklist
+    title: Checklist
+    phase: plan
+    records: [decision]
+  - name: tasks
+    title: Tasks
+    phase: plan
+    records: [decision]
+  - name: analyze
+    title: Analysis
+    phase: plan
+    follows: analyze
+    records: [decision, finding]
+  - name: review
+    title: Checklist review
+    phase: plan
+    follows: checklist
+    records: [decision]
+  - name: plan-pr
+    title: Plan pull request
+    phase: plan
+    records: [decision]
+records:
+  sentence:
+    prefix: US
+    title: User story
+    singular: user story sentence
+    description: Record the one-sentence user story as the user gave it.
+    layout: list
+    fields:
+      text:
+        description: The sentence, in the user's words.
+        required: true
+  problem:
+    prefix: P
+    title: Feature or problem description
+    singular: problem description
+    description: >-
+      Record what is wrong or missing today. The user gives it, or you proposed it from
+      what they said and what you read and they confirmed it.
+    layout: list
+    fields:
+      text:
+        description: The problem, or what the feature is for.
+        required: true
+  solution:
+    prefix: S
+    title: Proposed solution
+    singular: part of the solution
+    description: >-
+      Record one part of the proposed solution. The user gives it, or you proposed it and
+      they confirmed it.
+    layout: list
+    fields:
+      text:
+        description: One thing the solution does.
+        required: true
+  scope:
+    prefix: SC
+    title: Scope and boundaries
+    singular: scope item
+    description: >-
+      Record one thing the user said is in scope, out of scope, or a boundary. Never one
+      of your own, and never one you proposed.
+    layout: list
+    group_by: side
+    fields:
+      side:
+        description: Whether it is in scope, out of scope, or a limit on how the feature behaves.
+        choices: [in, out, boundary]
+        required: true
+      text:
+        description: The item, in the user's words.
+        required: true
+  dependency:
+    prefix: D
+    title: Dependencies
+    singular: dependency
+    description: >-
+      Record one thing the feature depends on. The user gives it, or you stated it as a
+      fact from the repository or proposed it, and they confirmed it.
+    layout: list
+    group_by: state
+    fields:
+      state:
+        description: Whether it is already in place, still needed, or something that could get in the way.
+        choices: [in_place, needed, risk]
+      text:
+        description: The dependency.
+        required: true
+  criterion:
+    prefix: AC
+    title: Acceptance criteria
+    singular: acceptance criterion
+    description: >-
+      Record one acceptance criterion the user stated. Never one of your own, and never
+      one you proposed.
+    layout: list
+    fields:
+      text:
+        description: The criterion, in the user's words.
+        required: true
+  decision:
+    prefix: DC
+    title: Decisions
+    singular: decision
+    description: >-
+      Record a decision the user made: an answer to a question you put, a step they had
+      skipped, or a checklist item they approved. Record their choice, not your
+      recommendation.
+    fields:
+      about:
+        description: What the decision was about.
+        choices: [story, clarify, plan, analysis, checklist, skip]
+        required: true
+      question:
+        description: What was asked or what had to be settled.
+        required: true
+      answer:
+        description: What the user decided.
+        required: true
+  question:
+    prefix: CQ
+    title: Clarifying questions
+    singular: clarifying question
+    description: >-
+      Record a clarifying question about the specification. The scan records its own; add
+      one here only when the user raises a question themselves.
+    fields:
+      text:
+        description: The question.
+        required: true
+      why:
+        description: Why it matters, in a sentence.
+      options:
+        description: The options, each with what it means.
+      recommended:
+        description: The option recommended and why.
+      state:
+        description: Whether it is still to be answered.
+        choices: [open, settled]
+  finding:
+    prefix: F
+    title: Analysis findings
+    singular: analysis finding
+    description: >-
+      Record something the analysis found. The analysis records its own; add one here
+      only when the user points out a problem themselves.
+    fields:
+      text:
+        description: What was found.
+        required: true
+      severity:
+        description: How serious it is.
+        choices: [critical, high, medium, low]
+      where:
+        description: Where it is, by document and requirement.
+      needs:
+        description: >-
+          decision when resolving it changes what is built, what a requirement covers or
+          how it is checked. none when an earlier decision or the specification already
+          says which side is right.
+        choices: [decision, none]
+      state:
+        description: Whether it is still to be dealt with.
+        choices: [open, settled]

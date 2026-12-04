@@ -18,6 +18,8 @@ current as the agent, its infrastructure and its workflows change.
 
 - [Guided sessions](10-guided-sessions.md): how the agent leads a session, how to write a
   skill of your own, what the code enforces, and how to check a change.
+- [Spec-driven development sessions](12-sdd-sessions.md): the agent's skill, what it does in
+  a repository, what a repository needs, and what the code enforces there.
 
 ## Reading in Backstage
 

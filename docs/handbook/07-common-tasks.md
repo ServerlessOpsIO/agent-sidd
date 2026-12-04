@@ -56,7 +56,7 @@ what the model is told. Add a test to `tests/unit/test_prompt.py` for each rule 
 ## Give the agent a skill
 
 A skill has the agent lead people through a structured session and give them a written
-document. The project starts with none. Add one as a folder under `src/agent/skills/`;
+document. SiDD has one, `sdd`. Add another as a folder under `src/agent/skills/`;
 [Guided sessions](10-guided-sessions.md#writing-a-skill) says how. How any session is led
 is in `src/common/common/session/guide.md`.
 

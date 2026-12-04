@@ -23,7 +23,11 @@ def test_the_fixed_sentences_are_the_agreed_wording():
     )
     assert text.REPLY_INCOMPLETE == "I couldn't post my whole reply. Please ask again."
     assert text.DOCUMENT_NOT_POSTED == "I couldn't post the document. Please ask me for it again."
-    assert len(text.FIXED_SENTENCES) == 6
+    assert text.STEP_NOT_REPORTED == (
+        "The step I was running has finished, but I couldn't report it. "
+        'Please ask me where things stand.'
+    )
+    assert len(text.FIXED_SENTENCES) == 7
 
 
 ### Mentions

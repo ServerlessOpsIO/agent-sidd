@@ -40,6 +40,9 @@ _NAME = re.compile(r"^[a-z][a-z0-9_]{0,30}$")
 _STAGE = re.compile(r"^[a-z][a-z0-9-]{0,30}$")
 _PREFIX = re.compile(r"^[A-Z]{1,3}$")
 _FILE_STEM = re.compile(r"^[a-z0-9][a-z0-9-]{0,40}$")
+# A phase groups stages. A stage may also follow a skill kept in a repository
+# the agent is working in, named as that skill's command.
+_PHASE = re.compile(r"^[a-z][a-z0-9-]{0,30}$")
 _IDENTIFIER = re.compile(r"^([A-Z]{1,3})(\d+)$")
 # Names the tools use for their own arguments.
 _RESERVED_FIELDS = ("id",)
@@ -91,6 +94,14 @@ class Stage:
     title: str
     records: tuple
     fills: dict
+    # The phase the stage belongs to, or "" for a skill whose stages are not
+    # grouped. An optional part of the agent may check a phase before it is
+    # entered (see common/session/tools.py, Turn.before_stage).
+    phase: str = ""
+    # The command of a skill, kept in a repository the agent is working in,
+    # that the model follows while this stage is current. "" for none. The
+    # engine only carries the name: an optional part supplies the text.
+    follows: str = ""
 
 
 @dataclass(frozen=True)
@@ -103,6 +114,39 @@ class Schema:
     findings_after: str
     stages: tuple
     kinds: dict
+    # Whether sessions of the skill keep facilitator's notes and limit hints.
+    notes: bool = True
+    # Whether a finished session's document may be offered as a pull request.
+    publish: bool = True
+
+    @property
+    def phases(self):
+        """Return the phases the stages belong to, in order, each once. Empty when none has one."""
+        seen = []
+        for stage in self.stages:
+            if stage.phase and stage.phase not in seen:
+                seen.append(stage.phase)
+        return tuple(seen)
+
+    def phase_of(self, stage_name):
+        """Return the phase a stage belongs to, or ""."""
+        stage = self.stage(stage_name)
+        return stage.phase if stage else ""
+
+    def first_stage_of(self, phase):
+        """Return the name of the first stage of a phase, or None."""
+        for stage in self.stages:
+            if stage.phase == phase:
+                return stage.name
+        return None
+
+    def next_stage(self, stage_name):
+        """Return the name of the stage after one, or None after the last."""
+        names = self.stage_names
+        if stage_name not in names:
+            return None
+        position = names.index(stage_name)
+        return names[position + 1] if position + 1 < len(names) else None
 
     @property
     def stage_names(self):
@@ -267,9 +311,15 @@ def _stage(spec, kinds, seen):
         raise SchemaError(f"the stage {name} is given twice")
     seen.add(name)
     where = f"stages.{name}"
-    unknown = set(spec) - {"name", "title", "records", "fills"}
+    unknown = set(spec) - {"name", "title", "records", "fills", "phase", "follows"}
     if unknown:
         raise SchemaError(f"{where}: unknown setting {sorted(unknown)[0]}")
+    phase = spec.get("phase") or ""
+    if phase and (not isinstance(phase, str) or not _PHASE.match(phase)):
+        raise SchemaError(f"{where}.phase is lower case letters, digits and -")
+    follows = spec.get("follows") or ""
+    if follows and (not isinstance(follows, str) or not _PHASE.match(follows)):
+        raise SchemaError(f"{where}.follows is lower case letters, digits and -")
 
     records = spec.get("records") or []
     if not isinstance(records, list) or any(kind not in kinds for kind in records):
@@ -292,13 +342,24 @@ def _stage(spec, kinds, seen):
         title=_string(spec.get("title"), f"{where}.title", _words(name).capitalize()),
         records=tuple(records),
         fills=cleaned,
+        phase=phase,
+        follows=follows,
     )
+
+
+def _switch(data, name):
+    """Return a setting that is true unless the skill says false."""
+    value = data.get(name, True)
+    if not isinstance(value, bool):
+        raise SchemaError(f"{name} must be true or false")
+    return value
 
 
 def parse(data):
     """Return the Schema described by the content of a session.yaml."""
     data = _mapping(data, "session.yaml")
-    unknown = set(data) - {"subject", "document", "opening", "findings_after", "stages", "records"}
+    unknown = set(data) - {"subject", "document", "opening", "findings_after", "stages", "records",
+                           "notes", "publish"}
     if unknown:
         raise SchemaError(f"unknown setting {sorted(unknown)[0]}")
 
@@ -323,6 +384,13 @@ def parse(data):
     for name in kinds:
         if not any(name in stage.records for stage in stages):
             raise SchemaError(f"records.{name} is recorded in no stage")
+    # A phase is a run of stages: once left, it is not returned to.
+    phases = [stage.phase for stage in stages]
+    if any(phases) and not all(phases):
+        raise SchemaError("when one stage has a phase, every stage must")
+    runs = [phase for position, phase in enumerate(phases) if position == 0 or phases[position - 1] != phase]
+    if len(runs) != len(set(runs)):
+        raise SchemaError("the stages of a phase must follow one another")
 
     findings_after = data.get("findings_after") or ""
     if findings_after and findings_after not in seen:
@@ -341,6 +409,8 @@ def parse(data):
         findings_after=findings_after,
         stages=stages,
         kinds=kinds,
+        notes=_switch(data, "notes"),
+        publish=_switch(data, "publish"),
     )
 
 

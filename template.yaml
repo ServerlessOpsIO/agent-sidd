@@ -281,6 +281,16 @@ Resources:
                   Action: secretsmanager:GetSecretValue
                   Resource: !Ref GitHubAppKeyStore
                 - !Ref AWS::NoValue
+              # The agent may announce that a step has ended, on the step queue
+              # and no other, and only where there is a Slack receiving service
+              # to act on it. It cannot read the queue.
+              - !If
+                - ConnectSlack
+                - Sid: StepNotices
+                  Effect: Allow
+                  Action: sqs:SendMessage
+                  Resource: !GetAtt StepNoticeQueue.Arn
+                - !Ref AWS::NoValue
 
   # Runtime and memory names allow only letters, digits and underscores, with a
   # 48 character limit, so hyphens in the component and branch slugs become
@@ -296,11 +306,14 @@ Resources:
       AgentRuntimeArtifact:
         ContainerConfiguration:
           ContainerUri: !Sub '${ContainerRepo}/${ContainerOrg}/${ContainerImage}:${ContainerTag}'
-      # Sessions end after 5 idle minutes and live for at most 30, which keeps
-      # idle compute low. Raise both for agents that run long tasks.
+      # Sessions end after 15 idle minutes and live for at most 8 hours, which
+      # are the service's defaults. A session now holds a working copy of a
+      # repository, which is lost when the session ends, and may run a step of
+      # up to 15 minutes after a reply. Idle compute costs more than it did
+      # when sessions ended after 5 idle minutes and lived for at most 30.
       LifecycleConfiguration:
-        IdleRuntimeSessionTimeout: 300
-        MaxLifetime: 1800
+        IdleRuntimeSessionTimeout: 900
+        MaxLifetime: 28800
       EnvironmentVariables:
         MODEL_ID: !Ref ModelId
         REASONING_EFFORT: !Ref ReasoningEffort
@@ -311,6 +324,10 @@ Resources:
         # Both are absent where publishing is off, and the agent then offers none.
         GITHUB_APP_CLIENT_ID: !If [PublishToGitHub, !Ref GitHubAppClientId, !Ref AWS::NoValue]
         GITHUB_APP_KEY_SECRET_ARN: !If [PublishToGitHub, !Ref GitHubAppKeyStore, !Ref AWS::NoValue]
+        # Where the agent announces that a step has ended, so that ReportStep
+        # posts its report. Absent where there is no Slack receiving service:
+        # the agent then sends no notice and gives the result on the next call.
+        STEP_QUEUE_URL: !If [ConnectSlack, !Ref StepNoticeQueue, !Ref AWS::NoValue]
         # Keep what people write out of traces. Strands puts the content of every
         # model call and tool call on its spans unless told not to: an empty list
         # here makes it write [REDACTED] for messages, replies, the system prompt,
@@ -342,8 +359,10 @@ Resources:
 
 
   # --- The Slack receiving service -------------------------------------------
-  # See docs/handbook/09-slack-messaging.md. Message text waits in these queues,
-  # so both are encrypted and neither keeps a message for more than an hour.
+  # See docs/handbook/09-slack-messaging.md. Message text waits in the two
+  # message queues, so both are encrypted and neither keeps a message for more
+  # than an hour. The step queue holds notices that a step has ended:
+  # identifiers, and no text anyone wrote.
 
   # The Slack secrets, each readable only by the functions that need it. Their
   # values are whatever the last deployment was given: to replace one, change
@@ -388,6 +407,31 @@ Resources:
       RedrivePolicy:
         deadLetterTargetArn: !GetAtt SlackHeldBackQueue.Arn
         maxReceiveCount: 1
+
+  # Notices the reporting function could not deal with in three tries. Nothing
+  # reads it: it is kept for four days so that a lost report can be looked into.
+  StepNoticeDeadLetterQueue:
+    Type: AWS::SQS::Queue
+    Condition: ConnectSlack
+    Properties:
+      MessageRetentionPeriod: 345600
+      SqsManagedSseEnabled: true
+
+  # Notices that a step the agent ran after its reply has ended. The agent
+  # sends them and the reporting function is triggered by them. A notice holds
+  # identifiers and no text. Unlike a message, a notice may be handled again:
+  # it is offered again only when nothing was posted for it. The visibility
+  # timeout is well above the reporting function's timeout.
+  StepNoticeQueue:
+    Type: AWS::SQS::Queue
+    Condition: ConnectSlack
+    Properties:
+      MessageRetentionPeriod: 3600
+      VisibilityTimeout: 360
+      SqsManagedSseEnabled: true
+      RedrivePolicy:
+        deadLetterTargetArn: !GetAtt StepNoticeDeadLetterQueue.Arn
+        maxReceiveCount: 3
 
 
   # The front door. It checks Slack's signature, answers Slack, and queues the
@@ -525,6 +569,56 @@ Resources:
     Condition: ConnectSlack
     Properties:
       LogGroupName: !Sub '/aws/lambda/${AWS::StackName}-CleanUpSlackMessage'
+      RetentionInDays: 30
+
+  # The reporting function. When a step the agent ran after its reply has
+  # ended, it asks the agent for its report and posts it. It can read the bot
+  # token, take notices from the step queue and call this stack's agent, and
+  # nothing else. It cannot read the signing secret or send to any queue.
+  ReportStepFunction:
+    Type: AWS::Serverless::Function
+    Condition: ConnectSlack
+    Properties:
+      CodeUri: ./src/handlers/ReportStep
+      Handler: function.handler
+      # Two tries at the agent of up to 100 seconds each, and the calls to
+      # Slack. It must stay under the step queue's visibility timeout.
+      Timeout: 240
+      LoggingConfig:
+        LogGroup: !Ref ReportStepFunctionLogGroup
+      Environment:
+        Variables:
+          SLACK_BOT_TOKEN_SECRET_ARN: !Ref SlackBotTokenStore
+          AGENT_RUNTIME_ARN: !GetAtt AgentRuntime.AgentRuntimeArn
+      Events:
+        StepNoticeQueue:
+          Type: SQS
+          Properties:
+            Queue: !GetAtt StepNoticeQueue.Arn
+            BatchSize: 1
+            FunctionResponseTypes:
+              - ReportBatchItemFailures
+      Policies:
+        - Version: '2012-10-17'
+          Statement:
+            - Sid: BotToken
+              Effect: Allow
+              Action: secretsmanager:GetSecretValue
+              Resource: !Ref SlackBotTokenStore
+            # The runtime and its endpoints: InvokeAgentRuntime is checked
+            # against both.
+            - Sid: AskTheAgent
+              Effect: Allow
+              Action: bedrock-agentcore:InvokeAgentRuntime
+              Resource:
+                - !GetAtt AgentRuntime.AgentRuntimeArn
+                - !Sub '${AgentRuntime.AgentRuntimeArn}/runtime-endpoint/*'
+
+  ReportStepFunctionLogGroup:
+    Type: AWS::Logs::LogGroup
+    Condition: ConnectSlack
+    Properties:
+      LogGroupName: !Sub '/aws/lambda/${AWS::StackName}-ReportStep'
       RetentionInDays: 30
 
   # The public address.

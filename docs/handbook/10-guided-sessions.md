@@ -3,9 +3,10 @@
 With a skill, SiDD leads people through a session, stage by stage, and gives them a
 written document at the end. The people do the work. The agent asks, explains and records.
 
-**The project starts with no skills.** Until you add one, the agent holds a conversation as
-its persona describes: `src/agent/persona.md` is its whole prompt, it has no sessions, and
-nothing on this page after the next section applies yet.
+SiDD has one skill, `sdd`, which leads a spec-driven development session and is described
+in [Spec-driven development sessions](12-sdd-sessions.md). This page is about the session
+engine every skill shares. An agent with no skills holds a conversation as its persona
+describes and has no sessions.
 
 This page says how to write a skill, how a session works, what the code enforces, and how
 to check that a change has not broken anything.
@@ -163,6 +164,24 @@ refuse without it.
 | `refs` | The identifiers of several entries of another kind | `type: refs` and `to: option` |
 | `people` | Names of people in the session. The tool refuses a name of someone who has not written in it. | `type: people` |
 
+**`notes`.** `notes: false` gives the skill's sessions no facilitator's notes and no limit
+on hints: the three tools for them are not offered, the opening does not mention notes, and
+a session ends with the document alone. For a skill whose facilitator says what it thinks
+as it goes.
+
+**`publish`.** `publish: false` stops a finished session's document being offered as a
+pull request. For a skill whose document belongs somewhere else.
+
+**`phase`**, on a stage. Stages may be grouped into phases, each a run of stages that
+follow one another. When one stage has a phase every stage must. The engine does nothing
+with a phase itself: an optional part of the agent may check a stage before it is entered
+(see "What the code enforces" below).
+
+**`follows`**, on a stage. The command of a skill kept in a repository the agent is working
+in, which the model follows while the stage is current. The engine carries only the name;
+the workspace supplies the text. See
+[Spec-driven development sessions](12-sdd-sessions.md#the-repositorys-spec-kit-skills-are-followed).
+
 **`findings_after`.** Only for an agent with GitHub access, which can read a repository
 to check what it is told. What it finds is held back until the named stage is complete, so
 that people say what they know before they are told what a repository shows. Without the
@@ -260,6 +279,7 @@ told:
 | Repository findings are held until the stage named in `findings_after` is complete | `hold_finding` and `complete_stage` |
 | Changes after the notes are marked | Set by code on every later change |
 | When silence is allowed | Decided from the request, not by the model |
+| A stage an optional part does not allow is not entered, by completing, going to or skipping | `complete_stage`, `go_to_stage`, `request_change` and `resolve_change` ask each check in `Turn.before_stage` first, and leave the record as it was when one refuses |
 | What a message leads to is recorded once or not at all | The record is put back before a repeated or unfinished message |
 
 The model is offered only the tools of the current stage.
@@ -301,7 +321,7 @@ in the agent's log around the time of the message.
 ## Playing a fixed session
 
 A fixed session is a made-up conversation that exercises a skill, kept as
-`data/sessions/<name>.yaml`. The project has none: write one for each skill. Make it a
+`data/sessions/<name>.yaml`. The project has none, and `sdd` is checked by using it: write one for a skill whose sessions can be played without a repository. Make it a
 conversation between two people that contains every kind of moment: asking the agent to do
 the work, messages between the participants, a part-way document, a finish that is objected
 to, and a change after the notes. Each turn should stand alone, saying what it has to say

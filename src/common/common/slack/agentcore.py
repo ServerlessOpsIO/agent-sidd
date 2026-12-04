@@ -27,6 +27,10 @@ KIND_NO_REPLY = 'no_reply'
 CHANNEL_THREAD = 'channel_thread'
 DIRECT_MESSAGE = 'direct_message'
 
+# What is sent in place of a person's message when a step the agent ran after
+# its reply has ended.
+STEP_FINISHED = 'step_finished'
+
 _client: Optional[Any] = None
 
 
@@ -72,41 +76,12 @@ def _documents(body: Dict[str, Any]) -> List[Dict[str, str]]:
     ]
 
 
-def ask(
-    session_id: str,
-    prompt: str,
-    slack_user_id: str,
-    *,
-    speaker_name: Optional[str] = None,
-    conversation_type: Optional[str] = None,
-    addressed: Optional[bool] = None,
-    message_id: Optional[str] = None,
-    thread_ends_at: Optional[str] = None,
-) -> AgentReply:
-    '''Ask the agent once and return its reply.
+def _call(session_id: str, fields: Dict[str, Any]) -> AgentReply:
+    '''Call the agent once in a session and return its reply.
 
-    speaker_name is the writer's name as Slack displays it. conversation_type
-    and addressed let the agent decide whether it may stay quiet. message_id is
-    the same on a second attempt at one message, so the agent records what the
-    message leads to once. thread_ends_at is when a channel thread stops being
-    answered. Any of them left as None is not sent.
-
-    No actorId is sent. The agent keeps memory by session and by actor, so
-    sending the person as the actor would give each person in a thread a
-    conversation of their own. slackUserId is information for a later feature;
-    the agent ignores it today.
-
-    Raises AgentFailed for anything but an answer or an input rejection.
+    A field left as None is not sent. Raises AgentFailed for anything but an
+    answer, an input rejection or no reply.
     '''
-    fields = {
-        'prompt': prompt,
-        'slackUserId': slack_user_id,
-        'speakerName': speaker_name,
-        'conversationType': conversation_type,
-        'addressed': addressed,
-        'messageId': message_id,
-        'threadEndsAt': thread_ends_at,
-    }
     payload = json.dumps({key: value for key, value in fields.items() if value is not None})
     try:
         response = client().invoke_agent_runtime(
@@ -132,3 +107,71 @@ def ask(
         raise AgentFailed('empty answer')
     documents = _documents(body) if body['kind'] == KIND_ANSWER else []
     return AgentReply(kind=body['kind'], text=text, request_id=request_id, documents=documents)
+
+
+def ask(
+    session_id: str,
+    prompt: str,
+    slack_user_id: str,
+    *,
+    speaker_name: Optional[str] = None,
+    conversation_type: Optional[str] = None,
+    addressed: Optional[bool] = None,
+    message_id: Optional[str] = None,
+    thread_ends_at: Optional[str] = None,
+    reply_to: Optional[Dict[str, Any]] = None,
+) -> AgentReply:
+    '''Ask the agent once and return its reply.
+
+    speaker_name is the writer's name as Slack displays it. conversation_type
+    and addressed let the agent decide whether it may stay quiet. message_id is
+    the same on a second attempt at one message, so the agent records what the
+    message leads to once. thread_ends_at is when a channel thread stops being
+    answered. reply_to is where the report of a step this message starts should
+    be posted; the agent keeps it and does not read it. Any of them left as
+    None is not sent.
+
+    No actorId is sent. The agent keeps memory by session and by actor, so
+    sending the person as the actor would give each person in a thread a
+    conversation of their own. slackUserId is information for a later feature;
+    the agent ignores it today.
+
+    Raises AgentFailed for anything but an answer or an input rejection.
+    '''
+    return _call(session_id, {
+        'prompt': prompt,
+        'slackUserId': slack_user_id,
+        'speakerName': speaker_name,
+        'conversationType': conversation_type,
+        'addressed': addressed,
+        'messageId': message_id,
+        'threadEndsAt': thread_ends_at,
+        'replyTo': reply_to,
+    })
+
+
+def report_step(
+    session_id: str,
+    step_id: str,
+    *,
+    conversation_type: Optional[str],
+    reply_to: Dict[str, Any],
+    actor_id: Optional[str] = None,
+) -> AgentReply:
+    '''Tell the agent once that a step has ended and return its report.
+
+    The call is made in the session the step ran in. It carries no prompt: the
+    agent treats the event as the system speaking, not a person. reply_to and
+    actor_id are what the agent put in its notice, given back unchanged, so
+    that a step started by the report is reported in the same place. actor_id
+    is sent only when the notice had one.
+
+    Raises AgentFailed as ask does.
+    '''
+    return _call(session_id, {
+        'event': STEP_FINISHED,
+        'stepId': step_id,
+        'conversationType': conversation_type,
+        'replyTo': reply_to,
+        'actorId': actor_id,
+    })

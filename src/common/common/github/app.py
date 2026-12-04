@@ -9,12 +9,16 @@ how to be that app and how to call GitHub, and nothing about what is published:
 - Every call is made here. A failure is turned into one key, a reason a person
   can act on, at the place it happens. Only the key travels on.
 - Writes are made one at a time, a second apart, as GitHub asks.
-- One call has ten seconds and one publication forty-five in all.
+- One call has ten seconds and one publication forty-five in all. Work that
+  takes longer, such as a session's, asks for its own time when it opens.
+- The token can be handed to git, for one command over HTTPS (`Repository.token`).
 
 Nothing here logs a request, a response, an exception, a token or the key.
 GitHub's errors can quote what was sent, so none of their text is kept.
 
-There is no function here that merges, closes or removes anything.
+There is no function here, or anywhere beside it, that merges anything. Nothing
+here closes or removes anything either: closing an issue or a pull request, and
+deleting a phase's branch, are in `issues.py`.
 """
 
 import base64
@@ -41,7 +45,10 @@ TOKEN_MARGIN_SECONDS = 5 * 60
 PROOF_BACKDATED_SECONDS = 60
 PROOF_LASTS_SECONDS = 9 * 60  # GitHub allows ten minutes at most.
 
-PERMISSIONS = {"contents": "write", "pull_requests": "write", "metadata": "read"}
+PERMISSIONS = {"contents": "write", "pull_requests": "write", "issues": "write", "metadata": "read"}
+# What the app had before it could write issues, and still asks for where the newer
+# permission has not been accepted.
+WITHOUT_ISSUES = {name: level for name, level in PERMISSIONS.items() if name != "issues"}
 
 ENV_CLIENT_ID = "GITHUB_APP_CLIENT_ID"
 ENV_KEY_SECRET = "GITHUB_APP_KEY_SECRET_ARN"
@@ -148,6 +155,7 @@ class App:
         self.sleep = sleep
         self._key = None        # (PEM bytes, when it was read)
         self._tokens = {}       # repository's name in lower case -> (token, slug, expires at)
+        self._issues = {}       # repository's name in lower case -> whether the token may write issues
         self._last_write = None
 
     @property
@@ -197,9 +205,12 @@ class App:
 
     # --- one repository -------------------------------------------------------
 
-    def open(self, repository):
-        """Return a way to call GitHub about one repository, with its time started."""
-        return Repository(self, repository)
+    def open(self, repository, seconds=PUBLICATION_SECONDS):
+        """Return a way to call GitHub about one repository, with its time started.
+
+        `seconds` is how long all its calls may take together.
+        """
+        return Repository(self, repository, seconds)
 
     def _call(self, method, url, bearer, body, deadline, write=False):
         """Make one call within what is left of the time. Return (status, headers, parsed body)."""
@@ -259,11 +270,22 @@ class App:
         if found.get("suspended_at"):
             raise Failed("suspended")
 
+        url = f"{API}/app/installations/{found.get('id')}/access_tokens"
         status, headers, given = self._call(
-            "POST", f"{API}/app/installations/{found.get('id')}/access_tokens", proof,
-            {"repositories": [repository], "permissions": PERMISSIONS}, deadline)
+            "POST", url, proof, {"repositories": [repository], "permissions": PERMISSIONS}, deadline)
+        issues = True
+        if status == 422:
+            # GitHub refuses a token that asks for more than the installation was
+            # granted. The permission to write issues was added after the app was
+            # first set up, and an owner has to accept it. Until they do, the app
+            # goes on with what it had, and only opening an issue is lost.
+            issues = False
+            status, headers, given = self._call(
+                "POST", url, proof,
+                {"repositories": [repository], "permissions": WITHOUT_ISSUES}, deadline)
         if status != 201 or not isinstance(given, dict) or not given.get("token"):
             raise Failed(_reason(status, headers))
+        self._issues[repository.lower()] = issues
         slug = f"{found.get('app_slug')}[bot]"
         self._tokens[repository.lower()] = (given["token"], slug, _expiry(given.get("expires_at")))
         return given["token"], slug
@@ -272,10 +294,10 @@ class App:
 class Repository:
     """Calls to GitHub about one repository, as the app, within one publication's time."""
 
-    def __init__(self, app, name):
+    def __init__(self, app, name, seconds=PUBLICATION_SECONDS):
         self.app = app
         self.name = name
-        self.deadline = app.clock() + PUBLICATION_SECONDS
+        self.deadline = app.clock() + seconds
         self._token = None
         self.bot = None  # the app's account name, as GitHub shows it on what the app made
 
@@ -287,6 +309,21 @@ class Repository:
         if self._token is None:
             self._token, self.bot = self.app._token(self.name, self.deadline)
         return self
+
+    def may_write_issues(self):
+        """Say whether the installation has accepted the permission to write issues."""
+        self.connect()
+        return self.app._issues.get(self.name.lower(), True)
+
+    def token(self):
+        """Return the token for this repository, for git to use over HTTPS.
+
+        The one already held is given while it has more than five minutes left,
+        and a new one is asked for otherwise. It is for one command at a time:
+        the caller must not write it to a file, a configuration or a log.
+        """
+        self._token, self.bot = self.app._token(self.name, self.deadline)
+        return self._token
 
     def call(self, method, path, body=None, write=False, accept=(200,)):
         """Make one call. Return (status, parsed body) when the status is one of `accept`.

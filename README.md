@@ -11,9 +11,13 @@ hosted on
 Infrastructure is defined with [AWS SAM](https://aws.amazon.com/serverless/sam/) and deployed by
 GitHub Actions.
 
-The agent starts with an initial prompt, its persona, and no skills: it holds a
-conversation as the persona describes, as a facilitator of spec-driven development. Give it
-a skill and it can lead people through a
+It has one skill, `sdd`. Ask it to specify a feature and name a repository, and it leads
+you through GitHub Spec Kit's process there: a user story, a specification and its pull
+request, then a plan, a checklist, tasks and their pull request. It works in its own clone
+of the repository, with the repository's own Spec Kit skills, and merges nothing. See
+[Spec-driven development sessions](docs/handbook/12-sdd-sessions.md).
+
+The agent's persona is its initial prompt. A skill lets it lead people through a
 structured session and give them a written document at the end. The project came with
 everything a session needs except its subject: the session record, stages, hints, the
 facilitator's notes, the written document, conversation memory and delivery.

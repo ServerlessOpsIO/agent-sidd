@@ -140,3 +140,71 @@ def test_documents_come_back_with_an_answer(runtime):
 def test_a_reply_without_documents_has_none(runtime):
     runtime(FakeRuntime({'kind': 'answer', 'text': 'a reply', 'documents': 'nonsense'}))
     assert agentcore.ask(SESSION, 'a question', 'U1').documents == []
+
+
+### Spec 002: a step that runs after the reply
+REPLY_TO = {'teamId': 'T0123ABCD', 'channel': 'C0123ABCDEF', 'threadTs': '1731790000.111111', 'user': 'U1'}
+STEP = '8f1c2d3e4a5b4c6d8e9f0a1b2c3d4e5f'
+
+
+def test_where_to_report_a_step_is_sent_with_a_message_and_left_out_when_not_given(runtime):
+    fake = runtime(FakeRuntime({'kind': 'answer', 'text': 'a reply', 'requestId': 'r-1'}))
+
+    agentcore.ask(SESSION, 'a question', 'U1', reply_to=REPLY_TO)
+    agentcore.ask(SESSION, 'a question', 'U1', reply_to={**REPLY_TO, 'threadTs': None})
+    agentcore.ask(SESSION, 'a question', 'U1')
+
+    with_place, outside_a_thread, without = [json.loads(call['payload']) for call in fake.calls]
+    assert with_place == {'prompt': 'a question', 'slackUserId': 'U1', 'replyTo': REPLY_TO}
+    # A direct message has no thread, and the place says so.
+    assert outside_a_thread['replyTo'] == {**REPLY_TO, 'threadTs': None}
+    assert 'replyTo' not in without
+
+
+def test_a_steps_end_is_reported_in_its_session_as_an_event_with_no_prompt(runtime):
+    fake = runtime(FakeRuntime({'kind': 'answer', 'text': '  the report\n', 'requestId': 'r-1'}))
+
+    reply = agentcore.report_step(SESSION, STEP, conversation_type=agentcore.CHANNEL_THREAD, reply_to=REPLY_TO)
+
+    [call] = fake.calls
+    assert call['agentRuntimeArn'] == ARN
+    assert call['runtimeSessionId'] == SESSION
+    assert json.loads(call['payload']) == {
+        'event': 'step_finished', 'stepId': STEP, 'conversationType': 'channel_thread', 'replyTo': REPLY_TO,
+    }
+    assert (reply.kind, reply.text, reply.request_id) == ('answer', 'the report', 'r-1')
+
+
+def test_a_steps_actor_is_sent_only_when_there_is_one(runtime):
+    fake = runtime(FakeRuntime({'kind': 'answer', 'text': 'the report'}))
+
+    agentcore.report_step(SESSION, STEP, conversation_type=agentcore.DIRECT_MESSAGE, reply_to=REPLY_TO,
+                          actor_id='an-actor')
+    agentcore.report_step(SESSION, STEP, conversation_type=agentcore.DIRECT_MESSAGE, reply_to=REPLY_TO)
+
+    with_actor, without = [json.loads(call['payload']) for call in fake.calls]
+    assert with_actor['actorId'] == 'an-actor'
+    assert with_actor['conversationType'] == 'direct_message'
+    assert 'actorId' not in without
+
+
+def test_a_report_comes_back_as_any_reply_does(runtime):
+    document = {'filename': 'plan-shop.md', 'title': 'Plan: Shop', 'markdown': '# x'}
+    runtime(FakeRuntime({'kind': 'answer', 'text': 'attached', 'documents': [document, 'not a document']}))
+    assert agentcore.report_step(SESSION, STEP, conversation_type=None, reply_to=REPLY_TO).documents == [document]
+
+    runtime(FakeRuntime({'kind': 'no_reply', 'text': ''}))
+    assert agentcore.report_step(SESSION, STEP, conversation_type=None, reply_to=REPLY_TO).kind == 'no_reply'
+
+
+@pytest.mark.parametrize('fake', [
+    FakeRuntime({'kind': 'error', 'text': 'The agent could not produce a reply.'}, status=500),
+    FakeRuntime(error=TimeoutError('read timed out')),
+    FakeRuntime(b'not json'),
+    FakeRuntime({'kind': 'answer', 'text': '   '}),
+])
+def test_a_report_that_cannot_be_had_is_a_failed_attempt(runtime, fake):
+    runtime(fake)
+    with pytest.raises(AgentFailed) as raised:
+        agentcore.report_step(SESSION, STEP, conversation_type=agentcore.CHANNEL_THREAD, reply_to=REPLY_TO)
+    assert raised.value.__cause__ is None

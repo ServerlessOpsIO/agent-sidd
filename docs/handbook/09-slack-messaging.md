@@ -29,7 +29,11 @@ The agent is in [Architecture](04-architecture.md).
   organisations get no reaction and no reply.
 - **A channel thread lasts 14 days.** After that SiDD no longer remembers it and asks you
   to send a new message outside the thread.
-- **Group direct messages are not supported.**
+- **Group direct messages are not supported.** A spec-driven development session is held in
+  a channel thread or a one-to-one direct message.
+- **A long step is reported by itself.** In a spec-driven development session SiDD says
+  what it has started, and posts the result in the same place when it is done, up to 15
+  minutes later, without being asked. See [Reporting a step](#reporting-a-step).
 - **During a session the app may stay quiet** in a channel thread when people are talking
   to each other. The eyes still appear and go. A mention always gets a reply. See
   [Guided sessions](10-guided-sessions.md).
@@ -102,6 +106,19 @@ The receiving service exists only in the stack deployed from `main`, and only on
 GitHub secrets `SLACK_SIGNING_SECRET` and `SLACK_BOT_TOKEN` both exist. A branch stack has
 the agent and none of this.
 
+### Reporting a step
+
+Some of what the agent does in a spec-driven development session takes minutes. The reply
+to the message that starts it is posted in the ordinary way, at once. The work goes on in
+the agent's session, and nothing here waits for it, so no apology is posted for it.
+
+When the step ends, the agent puts a notice on the step queue: the session, the step's
+identifier, and where to reply, which the worker sent with the message that started it.
+`ReportStep` takes the notice, asks the agent for its report in that session, and posts
+the reply in the thread, or in the direct message. It tries the agent twice. If both fail
+it posts one fixed sentence saying a step finished and that asking where things stand will
+give the report. A notice holds no text anyone wrote.
+
 ### What the agent is sent
 
 The text of the message with the mention of SiDD removed. The first time SiDD
@@ -117,7 +134,9 @@ remembered with it for an hour. A name Slack cannot give is `Someone`.
 
 The worker also sends whether the conversation is a channel thread or a direct message,
 whether the message mentions the app, an identifier for the message that is the same on a
-second try, and, for a channel thread, when the thread will stop being answered.
+second try, for a channel thread when the thread will stop being answered, and where a
+later report of a step should be posted: the workspace, the channel, the thread and the
+writer. The agent does not read that last one; it hands it back when a step ends.
 
 The person's Slack ID is sent as `slackUserId`, which the agent ignores today. It is not
 sent as `actorId`: the agent keeps memory by session and by actor, so that would give each

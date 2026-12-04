@@ -17,9 +17,14 @@ START_AGAIN = (
 )
 REPLY_INCOMPLETE = "I couldn't post my whole reply. Please ask again."
 DOCUMENT_NOT_POSTED = "I couldn't post the document. Please ask me for it again."
+STEP_NOT_REPORTED = (
+    "The step I was running has finished, but I couldn't report it. "
+    'Please ask me where things stand.'
+)
 
 FIXED_SENTENCES = frozenset(
-    {APOLOGY, TOO_LONG, NOTHING_ASKED, START_AGAIN, REPLY_INCOMPLETE, DOCUMENT_NOT_POSTED}
+    {APOLOGY, TOO_LONG, NOTHING_ASKED, START_AGAIN, REPLY_INCOMPLETE, DOCUMENT_NOT_POSTED,
+     STEP_NOT_REPORTED}
 )
 
 # How many different people's names are looked up for one message.
